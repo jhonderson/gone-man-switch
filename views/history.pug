@@ -1,0 +1,47 @@
+extends layout
+
+mixin date(value)
+  if value
+    = value.substring(0, 16).replace('T', ' ')
+
+block content
+  h1.h2 History
+  p Messages and check-in notifications the system tried to deliver. The content of the messages is not stored here. Times are in UTC.
+
+  if history.length
+    div.table-responsive
+      table.table.table-sm
+        thead
+          tr
+            th Date
+            th Type
+            th Channel
+            th Recipients
+            th Status
+            th Last Check-in
+        tbody
+          each entry in history
+            tr
+              td
+                +date(entry.createdAt)
+              td= entry.type == 'checkin' ? 'Check-in' : 'Message'
+              td= entry.channel
+              td
+                = entry.recipients
+                if entry.subject
+                  br
+                  small.text-muted= entry.subject
+              td
+                = entry.status
+                if entry.error
+                  br
+                  small.text-muted= entry.error
+              td
+                +date(entry.lastCheckinAt)
+
+    form(method='post', action='/history/clear')
+      div.row
+        div.col-md-3
+          button.btn.btn-secondary.btn-block(type='submit') Clear History
+  else
+    div.alert.alert-secondary Nothing has been delivered yet.

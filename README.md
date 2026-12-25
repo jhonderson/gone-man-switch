@@ -144,6 +144,10 @@ By default, the message content is stored as plain text in the system's database
 | Encrypt using system encryption password |  The message content is stored in encrypted format in the system database.  The encryption password comes from the system environment variable MESSAGE_ENCRYPTION_PASSWORD. This adds a layer of protection in  the sense that to be able to read the message content the intruder  would not only need to have access to the system's database, but also to  the system environment variables, and know the system's  encryption logic.                                                      | The same message you type in the content field                                                                                                                                                                             | Encrypted format in the database        | Yes                                                   |
 | Encrypt using custom encryption password |  The message content is stored in encrypted format in the system database.  The encryption password comes from the user when creating/updating the message. Because  this encryption password is not stored anywhere, the recipients will have to  enter this encryption password when reading the message.  This is the most secure option, but if they don't manage to guess your  encryption password with the hint you gave them, they won't be able to see the content  of your message. | A standard message containing a link to decrypt the message and the encryption password hint. Once the recipient opens the link, the system will ask for the encryption password and then show the message content content | Encrypted format in the database        | No                                                    |
 
+### History Module
+
+The history shows the messages and check-in notifications the system tried to deliver: date, channel, recipients, email subject, result, and when your last check-in was. The content of the messages is never stored in the history, and you can clear it at any time.
+
 ### Account Module
 
 Using the account module you can:
@@ -284,7 +288,7 @@ Then 2 things may happen:
 
 ### What happens to the message information once it is delivered?
 
-Once delivered to all its destinations, the message information is deleted from the system.
+Once delivered to all its destinations, the message (content, attachment and settings) is deleted from the system. Only a record of the delivery is kept in your [_History_](#history-module), which you can clear.
 
 ### What happens if a message can't be delivered to some of its destinations?
 

@@ -5,6 +5,7 @@ const messagesService = require("../services/messages");
 const checkinService = require("../services/checkin");
 const deliveryService = require("../services/delivery/delivery");
 const usersService = require("../services/users");
+const historyService = require("../services/history");
 const systemSettings = require('../services/system').getSystemSettings();
 
 const sendMessages = async () => {
@@ -27,7 +28,10 @@ const sendMessages = async () => {
 }
 
 const sendMessage = async (message, { settings: userSettings }) => {
-  const { id, destinations } = message;
+  const { id, userId, destinations } = message;
+  const record = (channel, error) => historyService.recordDelivery({
+    userId, type: historyService.HistoryType.message, channel, destination: destinations[channel], error
+  });
   const { content, telegramContent, telegramParseMode } = extractMessageContent(message);
   if (!content) {
     logger.error(`Message with id ${id} won't be delivered because it has an empty body`);
@@ -57,8 +61,10 @@ const sendMessage = async (message, { settings: userSettings }) => {
     try {
       await deliver();
       anyRecipientReached = true;
+      await record(channel);
     } catch(err) {
       logger.error(`Error delivering message with id ${id} by ${channel}: ${err.message}`);
+      await record(channel, err);
       anyRecipientReached ||= !!err.isPartial;
       pendingDestinations[channel] = err.isPartial
         ? withRecipients(channel, destinations[channel], err.failedRecipients)
