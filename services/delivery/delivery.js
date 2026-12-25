@@ -1,6 +1,7 @@
 const { sendEmail } = require("./emails");
 const { sendMessage } = require("./telegram");
 const { getSMSServiceProviderClient } = require("./sms");
+const { callWebhook } = require("./webhooks");
 const { DeliveryError } = require("./errors");
 
 async function sendMessageByEmail(smtpSettings, { recipients, subject, attachmentName, attachmentContent }, body) {
@@ -47,6 +48,10 @@ async function sendMessageByTelegram(telegramSettings, { parseMode, chatIds }, t
   }));
 }
 
+async function sendMessageByWebhook(webhook, content) {
+  await callWebhook(webhook, content);
+}
+
 /**
  * Sends to every recipient of a comma-separated list, even if some of them fail,
  * and throws a DeliveryError at the end if there were failures
@@ -76,4 +81,5 @@ module.exports = {
   sendMessageByEmail,
   sendMessageBySMS,
   sendMessageByTelegram,
+  sendMessageByWebhook,
 }

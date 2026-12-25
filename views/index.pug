@@ -37,6 +37,8 @@ block content
                     |  SMS
                   if message.destinations.telegram
                     |  Telegram
+                  if message.destinations.webhook
+                    |  Webhook
                 td
                   a.text-muted(href='/messages/' + message.id) View
                   | !{' | '}

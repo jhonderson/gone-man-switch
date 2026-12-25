@@ -80,6 +80,7 @@ However, for the system to be fully functional we recommend completing the follo
 Additional environment variables you can configure:
 - `DEFAULT_ADMIN_USER_PASSWORD`: Password of the default user/account created by the system the first time it starts. Default value is `password`
 - `COOKIE_SESSION_MAX_AGE_DAYS`: Maximum number of days the session will last. Default value is 2 days
+- `WEBHOOK_ALLOWED_HOSTS`: Comma-separated list of host names that webhooks can call, i.e `example.com, 192.168.1.10`. By default any host is allowed, so consider configuring it if you share your instance with people who shouldn't be able to reach your local network
 - `SQLITE_DB_PATH`: SQLite database path
 - `CHECKIN_NOTIFICATIONS_JOB_CRON`: [Cron schedule expression](https://www.npmjs.com/package/node-schedule#cron-style-scheduling) for the job that sends check-in notifications. It runs daily at 5:00 pm UTC by default (`0 17 * * *`)
 - `MESSAGES_JOB_CRON`: [Cron schedule expression](https://www.npmjs.com/package/node-schedule#cron-style-scheduling) for the job that delivers messages. It runs daily at 6:00 pm UTC by default (`0 18 * * *`)
@@ -123,8 +124,20 @@ Check-in notifications and Messages can be delivered via Email, SMS or Telegram:
 - Email: You can specify a comma-separated list of destination emails (recipients), the subject of the email, and an optional attachment file (maximum size supported is 20MB)
 - SMS: You can specify a SMS service provider (currently only Twilio is supported) and a comma-separated list of destination phone numbers
 - Telegram: You can specify a comma-separated list of chat-ids where the messages will be delivered. See how to get the chat ids in the [_Telegram_](#telegram) section
+- Webhook: The system will call the URL you specify when the message has to be delivered. See the [_Webhook_](#webhook) section. Not available for check-in notifications
 
 See how to configure the system to support Emails (SMTP), SMS or Telegram in the section [_Account Level Settings_](#account-level-settings).
+
+#### Webhook
+
+A webhook lets you trigger anything that can receive an HTTP request, for instance a home automation system, or a script exposed through [adnanh/webhook](https://github.com/adnanh/webhook). You can configure:
+- URL and method (`POST`, `PUT` or `GET`)
+- Headers: One per line, i.e `Authorization: Bearer my-token`. The `Content-Type` is `application/json` unless you specify another one
+- Body: Any text, where `{{content}}` is replaced with the message content (escaped if the content type is JSON). By default it is `{"content": "{{content}}"}`. `GET` requests don't have a body, so they don't include the message content
+
+Any 2xx response within 30 seconds means that the message was delivered, otherwise it is retried the next time the messages job runs. Redirects are not followed. You can try your webhook in _Account > Test Your Settings_.
+
+Headers and body are stored as plain text in the system's database.
 
 #### Check-in Configuration
 

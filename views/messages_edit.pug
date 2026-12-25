@@ -113,6 +113,29 @@ block content
         input.form-control(name='telegramChatIds', id='telegramChatIds', placeholder='1155263894, 8416319852', value=message.telegramChatIds)
         +showDocumentationLink('v0.1.4', '#telegram', "See how to get Telegram Chat Ids here")
 
+    a.text-muted(data-toggle='collapse', href='#destinationWebhook', class=message.hasWebhookDestination? '' : 'collapsed')
+      h1.h5.mb-3.font-weight-normal Webhook
+        | #{' '}
+        i.fa(arial-hidden)
+
+    div.collapse(id='destinationWebhook', class=message.hasWebhookDestination? 'show' : '')
+      div.form-group
+        label(for='webhookUrl') URL
+        input.form-control(name='webhookUrl', id='webhookUrl', type='url', placeholder='https://example.com/hooks/gone', value=message.webhookUrl)
+      div.form-group
+        label(for='webhookMethod') Method
+        select.form-control(name='webhookMethod', id='webhookMethod')
+            option(selected=(message.webhookMethod == 'POST')) POST
+            option(selected=(message.webhookMethod == 'PUT')) PUT
+            option(selected=(message.webhookMethod == 'GET')) GET
+      div.form-group
+        label(for='webhookHeaders') Headers (one per line)
+        textarea.form-control(name='webhookHeaders', id='webhookHeaders', rows='2', placeholder='Authorization: Bearer my-token')= message.webhookHeaders
+      div.form-group
+        label(for='webhookBody') Body
+        textarea.form-control(name='webhookBody', id='webhookBody', rows='2', placeholder='{"content": "{{content}}"}')= message.webhookBody
+        small.text-muted {{content}} is replaced with the message content. Leave it empty to use the default body. Not used by GET requests
+
     hr
     h1.h3.mb-3.font-weight-normal Check-in Configuration
 

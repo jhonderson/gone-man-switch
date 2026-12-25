@@ -20,5 +20,7 @@ router.post("/sendTestSMSMessage", [authMiddleware.requireLoggedIn,
   ...accountController.sendTestSMSMessageInputValidations], accountController.sendTestSMSMessage);
 router.post("/sendTestTelegramMessage", [authMiddleware.requireLoggedIn,
   ...accountController.sendTestTelegramMessageInputValidations], accountController.sendTestTelegramMessage);
+router.post("/sendTestWebhook", [authMiddleware.requireLoggedIn,
+  ...accountController.sendTestWebhookInputValidations], accountController.sendTestWebhook);
 
 module.exports = router;
