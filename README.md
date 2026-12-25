@@ -72,6 +72,8 @@ However, for the system to be fully functional we recommend completing the follo
   - `SMTP_USERNAME`: Username
   - `SMTP_PASSWORD`: Password for the user, or application password
   - `SMTP_AUTH_MECHANISM`: Indicates the authetication type
+
+  If your SMTP server doesn't require authentication, leave `SMTP_USERNAME` empty or set `SMTP_AUTH_MECHANISM=None`
 - Configure the following environment variables:
   - `SERVER_URL`: This the url used by the system to generate external links, such as the link sent for you to check-in, or the link sent to recipients to decrypt a message. Relevant when you exposing this application to the public. It defaults to `http://localhost:3000`
   - `COOKIE_SESSION_SECRET`: Secret used by the [cookie-session](https://www.npmjs.com/package/cookie-session) library to sign the cookie session and prevent tampering. Any secret random string will sufice
@@ -173,6 +175,8 @@ Store the SMTP configuration entries in _Account > Account Level Settings > SMTP
 - username: Username
 - password: Password for the user, or application password
 - auth mechanism: Indicates the authetication type
+
+If your SMTP server doesn't require authentication, leave the username empty or set the auth mechanism to `None`.
 
 You can read more about SMTP configuration options [here](https://nodemailer.com/smtp/). You can validate your SMTP settings by using the feature [_Test Your Settings_](#test-your-settings).
 

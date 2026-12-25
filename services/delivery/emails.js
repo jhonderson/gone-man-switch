@@ -15,19 +15,33 @@ const areEmailRecipientsValid = (recipients) => {
   return emails.length > 0;
 };
 
+/**
+ * Returns undefined (i.e no authentication) when there is no username or when
+ * the authentication mechanism is explicitly set to "None"
+ */
+const buildAuth = ({ username, authMechanism, password }) => {
+  if (!username || (authMechanism || '').toLowerCase() == 'none') {
+    return undefined;
+  }
+  if (!authMechanism || !password) {
+    throw new Error("Can't send email because the SMTP password or authentication mechanism is missing");
+  }
+  return {
+    type: authMechanism,
+    user: username,
+    pass: password,
+  };
+}
+
 const sendEmail = async ({ host, port, secure, from, username, authMechanism, password }, { recipients, subject, body, attachments }) => {
-  if (!host || !port || !from || !authMechanism || !username || !password) {
+  if (!host || !port || !from) {
     throw new Error("Can't send email because some required SMTP settings are missing");
   }
   const transporter = nodemailer.createTransport({
     host,
     port,
     secure,
-    auth: {
-      type: authMechanism,
-      user: username,
-      pass: password,
-    },
+    auth: buildAuth({ username, authMechanism, password }),
   });
 
   var mailOptions = {
