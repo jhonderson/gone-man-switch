@@ -3,7 +3,8 @@
   "version": "0.1.9",
   "private": true,
   "scripts": {
-    "start": "node ./bin/www"
+    "start": "node ./bin/www",
+    "test": "node --test"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",
