@@ -33,13 +33,17 @@ const getUser = async (id) => {
     FROM users WHERE id = ?`, id));
 }
 
-const updateUser = async ({id, username, currentPassword, newPassword, passwordConfirmation, role}) => {
+/**
+ * isPasswordReset: true when an administrator is setting the password of a user,
+ * in which case the current password is not required
+ */
+const updateUser = async ({id, username, currentPassword, newPassword, passwordConfirmation, role, isPasswordReset = false}) => {
   const user = await getDb().get("SELECT username, password_hash as passwordHash FROM users WHERE id = ?", id);
-  if (newPassword) {
+  if (newPassword || passwordConfirmation) {
     if (newPassword != passwordConfirmation) {
       throw new Error("New password and password confirmation don't match");
     }
-    if (!bcrypt.compareSync(currentPassword, user.passwordHash)) {
+    if (!isPasswordReset && !bcrypt.compareSync(currentPassword || '', user.passwordHash)) {
       throw new Error("Invalid current password");
     }
   }

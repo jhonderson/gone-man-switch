@@ -242,6 +242,8 @@ Using the users module you create, edit and delete users. New users can login an
 - `ADMIN`: They can create and manage messages, update their account, and access the modules Users and System, meaning they can manage users, see the system information, and send test emails.
 - `USER`: They can create and manage messages, and update their account.
 
+If a user forgets their password, an `ADMIN` can set a new one in _Users > Edit_. Share it with the user and ask them to change it in their account.
+
 ## Say Thanks
 
 Do you find the project useful? consider giving it a ⭐, contributing to the project or buying me a coffee.
