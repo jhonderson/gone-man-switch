@@ -14,6 +14,7 @@ const accountRouter = require('./routes/account');
 const usersRouter = require('./routes/users');
 const systemRouter = require('./routes/system');
 const checkinRouter = require('./routes/checkin');
+const historyRouter = require('./routes/history');
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use('/account', accountRouter);
 app.use('/users', usersRouter);
 app.use('/system', systemRouter);
 app.use('/checkin', checkinRouter);
+app.use('/history', historyRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {
