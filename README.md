@@ -284,7 +284,11 @@ Then 2 things may happen:
 
 ### What happens to the message information once it is delivered?
 
-Once delivered, the message information is deleted from the system.
+Once delivered to all its destinations, the message information is deleted from the system.
+
+### What happens if a message can't be delivered to some of its destinations?
+
+The system removes from the message the destinations (or individual recipients) that already received it, and keeps the rest. It will retry them each time the messages job runs, until they succeed or you check in. If you check in, the message stays in your account with only its pending destinations, so review it if you want it to reach everyone again. The reason of each failure is in the logs.
 
 ### Is the message content store as plain text?
 

@@ -29,6 +29,8 @@ const sendMessageCheckinNotification = async ({ id }) => {
         }, notificationContent);
       notificationDelivered = true;
     } catch(err) {
+      // The user can already check-in if any of the recipients got the notification
+      notificationDelivered ||= !!err.isPartial;
       logger.error(`Error delivering check-in notification by email: ${err.message}`);
     }
   }
@@ -37,6 +39,8 @@ const sendMessageCheckinNotification = async ({ id }) => {
       await deliveryService.sendMessageBySMS(userSettings.sms, destinations.sms, notificationContent);
       notificationDelivered = true;
     } catch(err) {
+      // The user can already check-in if any of the recipients got the notification
+      notificationDelivered ||= !!err.isPartial;
       logger.error(`Error delivering check-in notification by SMS: ${err.message}`);
     }
   }
@@ -50,6 +54,8 @@ const sendMessageCheckinNotification = async ({ id }) => {
         }, htmlFormattedNotificationContent);
       notificationDelivered = true;
     } catch(err) {
+      // The user can already check-in if any of the recipients got the notification
+      notificationDelivered ||= !!err.isPartial;
       logger.error(`Error delivering check-in notification by Telegram: ${err.message}`);
     }
   }
