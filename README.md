@@ -45,6 +45,7 @@ services:
       - '3000:3000'
     # environment:
     #  - 'SERVER_URL=https://yourcustomdomain'
+    #  - 'TZ=America/Bogota'
     #  - 'COOKIE_SESSION_SECRET=any-secret-random-string-will-do'
     #  - 'MESSAGE_ENCRYPTION_PASSWORD=any-secret-string-will-do'
     # This example uses Microsoft SMTP server configs, you can use any SMTP service
@@ -78,6 +79,7 @@ However, for the system to be fully functional we recommend completing the follo
   - `MESSAGE_ENCRYPTION_PASSWORD`: Encryption password used to encrypt the content of messages for which encryption was configured as **Encrypt using system encryption password**. Any secret string will sufice
 
 Additional environment variables you can configure:
+- `TZ`: [Time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) used to interpret the cron expressions below, for instance `America/Bogota`. Default value is UTC. In docker-compose write it without spaces or quotes around the value (`- TZ=America/Bogota`), otherwise it is ignored and UTC is used
 - `DEFAULT_ADMIN_USER_PASSWORD`: Password of the default user/account created by the system the first time it starts. Default value is `password`
 - `COOKIE_SESSION_MAX_AGE_DAYS`: Maximum number of days the session will last. Default value is 2 days
 - `SQLITE_DB_PATH`: SQLite database path

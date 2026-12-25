@@ -9,6 +9,7 @@ services:
       - '3000:3000'
     # environment:
     #  - 'SERVER_URL=https://yourcustomdomain'
+    #  - 'TZ=America/Bogota'
     #  - 'COOKIE_SESSION_SECRET=any-secret-random-string-will-do'
     #  - 'MESSAGE_ENCRYPTION_PASSWORD=any-secret-string-will-do'
     # This example uses Microsoft SMTP server configs, you can use any SMTP service
