@@ -2,6 +2,7 @@ const { getDb } = require('../db/sqlite');
 
 const emailsService = require('./delivery/emails');
 const smsService = require('./delivery/sms');
+const webhooksService = require('./delivery/webhooks');
 const encryptionService = require('../services/encryption');
 const systemSettings = require('../services/system').getSystemSettings();
 
@@ -241,6 +242,9 @@ const validateDestinations = (destinations) => {
       throw new Error(`SMS Service provider is not supported: ${destinations.sms.serviceProvider}`);
     }
   }
+  if (destinations.webhook) {
+    webhooksService.validateWebhook(destinations.webhook);
+  }
 }
 
 const isThereAtLeastOneDestination = (destinations) => {
@@ -255,7 +259,10 @@ const isThereAtLeastOneDestination = (destinations) => {
     && destinations.sms.phoneNumbers;
   const validTelegramDestinationFound = destinations.telegram
     && destinations.telegram.chatIds;
-  return validEmailDestinationFound || validSMSDestinationFound || validTelegramDestinationFound;
+  const validWebhookDestinationFound = destinations.webhook
+    && destinations.webhook.url;
+  return validEmailDestinationFound || validSMSDestinationFound || validTelegramDestinationFound
+    || validWebhookDestinationFound;
 }
 
 module.exports = {

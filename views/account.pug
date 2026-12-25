@@ -207,6 +207,25 @@ block content
         input.form-control(name='testTelegramChatIds', id='testTelegramChatIds', placeholder='1155263894, 8416319852')
       div.col-sm-2.my-1
         button.btn.btn-secondary(type='submit') Send Test Message
+  form(method='post', action='/account/sendTestWebhook')
+    div.form-group.row
+      div.col-sm-2.my-1
+        label.col-form-label(for='testWebhookUrl') Webhook
+      div.col-sm-2.my-1
+        select.form-control(name='testWebhookMethod', id='testWebhookMethod')
+          option POST
+          option PUT
+          option GET
+      div.col-sm-6.my-1
+        input.form-control(name='testWebhookUrl', id='testWebhookUrl', type='url', placeholder='https://example.com/hooks/gone')
+      div.col-sm-2.my-1
+        button.btn.btn-secondary(type='submit') Send Test Webhook
+    div.form-group.row
+      div.col-sm-2.my-1
+      div.col-sm-4.my-1
+        textarea.form-control(name='testWebhookHeaders', aria-label='Webhook headers', rows='2', placeholder='Authorization: Bearer my-token')
+      div.col-sm-4.my-1
+        textarea.form-control(name='testWebhookBody', aria-label='Webhook body', rows='2', placeholder='{"content": "{{content}}"}')
   if errorSendingTestMessage
     br
     div.alert.alert-danger= errorSendingTestMessage

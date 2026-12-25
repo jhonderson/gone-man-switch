@@ -142,6 +142,18 @@ exports.sendTestTelegramMessage = asyncHandler(async (req, res, next) => {
   });
 });
 
+exports.sendTestWebhook = asyncHandler(async (req, res, next) => {
+  sendTestMessageCommonHandler(req, res, async () => {
+    await deliveryService.sendMessageByWebhook({
+      url: req.body.testWebhookUrl,
+      method: req.body.testWebhookMethod,
+      headers: req.body.testWebhookHeaders,
+      body: req.body.testWebhookBody,
+    }, "Hello,\n\nIt looks like your webhook is correct!\n\nCheers,\nGone Man's Switch");
+    return "Test webhook called succesfully";
+  });
+});
+
 const sendTestMessageCommonHandler = async (req, res, senderFunction) => {
   const user = await getUserInformationForDisplay(req.session.userId);
   const validationResults = validationResult(req);
@@ -292,6 +304,10 @@ exports.sendTestEmailInputValidations = [
 exports.sendTestSMSMessageInputValidations = [
   body('testSMSServiceProvider', "SMS service provider is needed to send test SMS message").notEmpty(),
   body('testSMSPhoneNumbers', "Phone numbers are needed to send test SMS message").notEmpty(),
+];
+
+exports.sendTestWebhookInputValidations = [
+  body('testWebhookUrl', "URL is needed to call the test webhook").notEmpty(),
 ];
 
 exports.sendTestTelegramMessageInputValidations = [

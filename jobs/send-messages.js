@@ -66,6 +66,14 @@ const sendMessage = async (message, { settings: userSettings }) => {
       logger.error(`Error delivering message by Telegram: ${err.message}`);
     }
   }
+  if (destinations.webhook) {
+    try {
+      await deliveryService.sendMessageByWebhook(destinations.webhook, content);
+      messageDelivered = true;
+    } catch(err) {
+      logger.error(`Error delivering message by webhook: ${err.message}`);
+    }
+  }
 
   if (messageDelivered) {
     await messagesService.deleteMessage(id);

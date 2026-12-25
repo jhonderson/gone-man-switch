@@ -229,6 +229,14 @@ const parseDestinations = (req) => {
       chatIds: req.body.telegramChatIds,
     };
   }
+  if (req.body.webhookUrl) {
+    destinations.webhook = {
+      url: req.body.webhookUrl.trim(),
+      method: req.body.webhookMethod,
+      headers: req.body.webhookHeaders,
+      body: req.body.webhookBody,
+    };
+  }
   return destinations;
 }
 
@@ -237,6 +245,7 @@ const flatDestinations = (destinations) => {
     hasEmailDestination: !!destinations.email,
     hasSMSDestination: !!destinations.sms,
     hasTelegramDestination: !!destinations.telegram,
+    hasWebhookDestination: !!destinations.webhook,
   };
   if (destinations.email) {
     flattenedDestinationFields.emailRecipients = destinations.email.recipients;
@@ -250,6 +259,12 @@ const flatDestinations = (destinations) => {
   if (destinations.telegram) {
     flattenedDestinationFields.telegramParseMode = destinations.telegram.parseMode;
     flattenedDestinationFields.telegramChatIds = destinations.telegram.chatIds;
+  }
+  if (destinations.webhook) {
+    flattenedDestinationFields.webhookUrl = destinations.webhook.url;
+    flattenedDestinationFields.webhookMethod = destinations.webhook.method;
+    flattenedDestinationFields.webhookHeaders = destinations.webhook.headers;
+    flattenedDestinationFields.webhookBody = destinations.webhook.body;
   }
   return flattenedDestinationFields;
 }
