@@ -18,6 +18,11 @@ const getSystemSettings = () => {
       username: process.env.SMTP_USERNAME,
       authMechanism: process.env.SMTP_AUTH_MECHANISM,
       password: process.env.SMTP_PASSWORD,
+      oauth: {
+        clientId: process.env.SMTP_OAUTH_CLIENT_ID,
+        clientSecret: process.env.SMTP_OAUTH_CLIENT_SECRET,
+        refreshToken: process.env.SMTP_OAUTH_REFRESH_TOKEN,
+      },
     },
     sqlite: {
       path: process.env.SQLITE_DB_PATH || "/app/data/gonemanswitch.db"

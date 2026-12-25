@@ -123,6 +123,10 @@ const updateUserSettings = async (id, settings) => {
     settings.smtp = settings.smtp || {};
     settings.smtp.password ||= currentSettings.smtp?.password;
   }
+  if (settings.smtp?.oauth && currentSettings.smtp?.oauth) {
+    settings.smtp.oauth.clientSecret ||= currentSettings.smtp.oauth.clientSecret;
+    settings.smtp.oauth.refreshToken ||= currentSettings.smtp.oauth.refreshToken;
+  }
   if (currentSettings.sms && currentSettings.sms.twilio
     && currentSettings.sms.twilio.authToken) {
     settings.sms = settings.sms || {};

@@ -214,6 +214,9 @@ const flatSettings = (settings) => {
     flattenedSettingsFields.smtpUsername = settings.smtp.username;
     flattenedSettingsFields.hasSMTPPassword = !!settings.smtp.password;
     flattenedSettingsFields.smtpAuthMechanism = settings.smtp.authMechanism;
+    flattenedSettingsFields.smtpOAuthClientId = settings.smtp.oauth?.clientId;
+    flattenedSettingsFields.hasSMTPOAuthClientSecret = !!settings.smtp.oauth?.clientSecret;
+    flattenedSettingsFields.hasSMTPOAuthRefreshToken = !!settings.smtp.oauth?.refreshToken;
   }
   if (settings.sms && settings.sms.twilio) {
     flattenedSettingsFields.twilioAccountSid = settings.sms.twilio.accountSid;
@@ -259,6 +262,13 @@ const parseSettings = (req) => {
       password: req.body.smtpPassword,
       authMechanism: req.body.smtpAuthMechanism,
     };
+    if (req.body.smtpOAuthClientId) {
+      settings.smtp.oauth = {
+        clientId: req.body.smtpOAuthClientId,
+        clientSecret: req.body.smtpOAuthClientSecret,
+        refreshToken: req.body.smtpOAuthRefreshToken,
+      };
+    }
   }
   if (req.body.twilioAccountSid) {
     settings.sms = settings.sms || {};

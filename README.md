@@ -72,6 +72,7 @@ However, for the system to be fully functional we recommend completing the follo
   - `SMTP_USERNAME`: Username
   - `SMTP_PASSWORD`: Password for the user, or application password
   - `SMTP_AUTH_MECHANISM`: Indicates the authetication type
+  - `SMTP_OAUTH_CLIENT_ID`, `SMTP_OAUTH_CLIENT_SECRET` and `SMTP_OAUTH_REFRESH_TOKEN`: Only when `SMTP_AUTH_MECHANISM=OAuth2`. See [_Gmail_](#gmail)
 
   If your SMTP server doesn't require authentication, leave `SMTP_USERNAME` empty or set `SMTP_AUTH_MECHANISM=None`
 - Configure the following environment variables:
@@ -179,6 +180,23 @@ Store the SMTP configuration entries in _Account > Account Level Settings > SMTP
 If your SMTP server doesn't require authentication, leave the username empty or set the auth mechanism to `None`.
 
 You can read more about SMTP configuration options [here](https://nodemailer.com/smtp/). You can validate your SMTP settings by using the feature [_Test Your Settings_](#test-your-settings).
+
+##### Gmail
+
+Google doesn't accept your regular password over SMTP. There are two alternatives:
+
+**App password (recommended)**: Turn on 2-Step Verification in your Google account, create an [app password](https://support.google.com/accounts/answer/185833), and use host `smtp.gmail.com`, port `465`, secure enabled, your email address as username, the app password as password, and `Login` as auth mechanism.
+
+**OAuth2**: Use it if app passwords are not available for your account:
+1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/), enable the Gmail API, and configure the OAuth consent screen
+2. Set the publishing status of the app to _In production_. Refresh tokens of external apps in _Testing_ expire after 7 days
+3. Create an OAuth client id of type _Web application_, with `https://developers.google.com/oauthplayground` as authorized redirect URI
+4. Open the [OAuth Playground](https://developers.google.com/oauthplayground), and in its settings select _Use your own OAuth credentials_ and enter your client id and secret
+5. Authorize the scope `https://mail.google.com/` with the account that will send the emails, and exchange the authorization code for tokens
+6. Use the same host, port and username as above, `OAuth2` as auth mechanism, and the client id, client secret and refresh token you got. Leave the password empty
+
+> [!WARNING]
+> Google may revoke a refresh token when it isn't used for 6 months, when you change your password, or when you remove the access of the app. If that happens while you are gone your messages won't be delivered by email, so send a test email from time to time, and configure a second destination in important messages.
 
 ##### Twilio
 
