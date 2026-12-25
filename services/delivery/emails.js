@@ -1,5 +1,12 @@
 var nodemailer = require('nodemailer');
 
+// Nodemailer waits for minutes by default, which is longer than what most reverse proxies
+// tolerate (i.e 502 errors) when the SMTP server is not reachable
+const smtpTimeouts = {
+  connectionTimeout: 10 * 1000,
+  greetingTimeout: 10 * 1000,
+};
+
 const areEmailRecipientsValid = (recipients) => {
   const emails = (recipients || '').replace(/\s/g, '').split(",");
   for (const email of emails) {
@@ -20,6 +27,7 @@ const sendEmail = async ({ host, port, secure, from, username, authMechanism, pa
     throw new Error("Can't send email because some required SMTP settings are missing");
   }
   const transporter = nodemailer.createTransport({
+    ...smtpTimeouts,
     host,
     port,
     secure,
