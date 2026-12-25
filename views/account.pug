@@ -130,6 +130,25 @@ block content
         label.col-sm-3.col-form-label(for='smtpAuthMechanism') Authentication Mechanism
         div.col-sm-9
           input.form-control(name='smtpAuthMechanism', id='smtpAuthMechanism', placeholder='Login', value=user.smtpAuthMechanism)
+          small.text-muted Use OAuth2 to connect to Gmail without a password
+      div.form-group.row
+        label.col-sm-3.col-form-label(for='smtpOAuthClientId') OAuth2 Client Id
+        div.col-sm-9
+          input.form-control(name='smtpOAuthClientId', id='smtpOAuthClientId', placeholder='Only for OAuth2', value=user.smtpOAuthClientId)
+      div.form-group.row
+        label.col-sm-3.col-form-label(for='smtpOAuthClientSecret') OAuth2 Client Secret
+        div.col-sm-9
+          input.form-control(name='smtpOAuthClientSecret', id='smtpOAuthClientSecret', placeholder=user.hasSMTPOAuthClientSecret ? 'Update client secret' : 'Only for OAuth2', type='password', autocomplete='off')
+          if user.hasSMTPOAuthClientSecret
+            div.form-group
+              small.text-muted OAuth2 Client Secret was already provided by you, there's no need to enter it again unless you want to change it
+      div.form-group.row
+        label.col-sm-3.col-form-label(for='smtpOAuthRefreshToken') OAuth2 Refresh Token
+        div.col-sm-9
+          input.form-control(name='smtpOAuthRefreshToken', id='smtpOAuthRefreshToken', placeholder=user.hasSMTPOAuthRefreshToken ? 'Update refresh token' : 'Only for OAuth2', type='password', autocomplete='off')
+          if user.hasSMTPOAuthRefreshToken
+            div.form-group
+              small.text-muted OAuth2 Refresh Token was already provided by you, there's no need to enter it again unless you want to change it
 
     a.text-muted.collapsed(data-toggle='collapse', href='#twilioSettings')
       h1.h5.mb-3.font-weight-normal Twilio

@@ -15,13 +15,29 @@ const areEmailRecipientsValid = (recipients) => {
   return emails.length > 0;
 };
 
+const isOAuth2 = (authMechanism) => (authMechanism || '').toLowerCase() == 'oauth2';
+
 /**
  * Returns undefined (i.e no authentication) when there is no username or when
  * the authentication mechanism is explicitly set to "None"
  */
-const buildAuth = ({ username, authMechanism, password }) => {
+const buildAuth = ({ username, authMechanism, password, oauth }) => {
   if (!username || (authMechanism || '').toLowerCase() == 'none') {
     return undefined;
+  }
+  if (isOAuth2(authMechanism)) {
+    const { clientId, clientSecret, refreshToken } = oauth || {};
+    if (!clientId || !clientSecret || !refreshToken) {
+      throw new Error("Can't send email because some required OAuth2 settings are missing (client id, client secret or refresh token)");
+    }
+    // Nodemailer uses the refresh token to get access tokens from Google
+    return {
+      type: 'OAuth2',
+      user: username,
+      clientId,
+      clientSecret,
+      refreshToken,
+    };
   }
   if (!authMechanism || !password) {
     throw new Error("Can't send email because the SMTP password or authentication mechanism is missing");
@@ -33,7 +49,7 @@ const buildAuth = ({ username, authMechanism, password }) => {
   };
 }
 
-const sendEmail = async ({ host, port, secure, from, username, authMechanism, password }, { recipients, subject, body, attachments }) => {
+const sendEmail = async ({ host, port, secure, from, username, authMechanism, password, oauth }, { recipients, subject, body, attachments }) => {
   if (!host || !port || !from) {
     throw new Error("Can't send email because some required SMTP settings are missing");
   }
@@ -41,7 +57,7 @@ const sendEmail = async ({ host, port, secure, from, username, authMechanism, pa
     host,
     port,
     secure,
-    auth: buildAuth({ username, authMechanism, password }),
+    auth: buildAuth({ username, authMechanism, password, oauth }),
   });
 
   var mailOptions = {
