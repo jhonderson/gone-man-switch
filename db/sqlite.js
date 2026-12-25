@@ -175,6 +175,23 @@ async function createTables() {
                     ON DELETE CASCADE 
                     ON UPDATE NO ACTION
           )`);
+  await db.run(
+    `CREATE TABLE IF NOT EXISTS delivery_history (
+              id TEXT PRIMARY KEY,
+              user_id TEXT,
+              type TEXT,
+              channel TEXT,
+              recipients TEXT,
+              subject TEXT,
+              status TEXT,
+              error TEXT,
+              last_checkin_at TEXT,
+              created_at TEXT,
+              FOREIGN KEY (user_id) 
+                REFERENCES users (id) 
+                    ON DELETE CASCADE 
+                    ON UPDATE NO ACTION
+          )`);
 }
 
 function getDb() {

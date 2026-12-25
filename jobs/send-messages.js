@@ -5,6 +5,7 @@ const messagesService = require("../services/messages");
 const checkinService = require("../services/checkin");
 const deliveryService = require("../services/delivery/delivery");
 const usersService = require("../services/users");
+const historyService = require("../services/history");
 const systemSettings = require('../services/system').getSystemSettings();
 
 const sendMessages = async () => {
@@ -27,7 +28,10 @@ const sendMessages = async () => {
 }
 
 const sendMessage = async (message, { settings: userSettings }) => {
-  const { id, destinations } = message;
+  const { id, userId, destinations } = message;
+  const record = (channel, error) => historyService.recordDelivery({
+    userId, type: historyService.HistoryType.message, channel, destination: destinations[channel], error
+  });
   const { content, telegramContent, telegramParseMode } = extractMessageContent(message);
   if (!content) {
     logger.error(`Message with id ${id} won't be delivered because it has an empty body`);
@@ -43,16 +47,20 @@ const sendMessage = async (message, { settings: userSettings }) => {
       await deliveryService.sendMessageByEmail(userSettings.smtp || systemSettings.smtp,
         destinations.email, content);
       messageDelivered = true;
+      await record('email');
     } catch(err) {
       logger.error(`Error delivering message by email: ${err.message}`);
+      await record('email', err);
     }
   }
   if (destinations.sms) {
     try {
       await deliveryService.sendMessageBySMS(userSettings.sms, destinations.sms, content);
       messageDelivered = true;
+      await record('sms');
     } catch(err) {
       logger.error(`Error delivering message by SMS: ${err.message}`);
+      await record('sms', err);
     }
   }
   if (destinations.telegram) {
@@ -62,16 +70,20 @@ const sendMessage = async (message, { settings: userSettings }) => {
         parseMode: telegramParseMode
       }, telegramContent);
       messageDelivered = true;
+      await record('telegram');
     } catch(err) {
       logger.error(`Error delivering message by Telegram: ${err.message}`);
+      await record('telegram', err);
     }
   }
   if (destinations.webhook) {
     try {
       await deliveryService.sendMessageByWebhook(destinations.webhook, content);
       messageDelivered = true;
+      await record('webhook');
     } catch(err) {
       logger.error(`Error delivering message by webhook: ${err.message}`);
+      await record('webhook', err);
     }
   }
 
