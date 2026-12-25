@@ -1,6 +1,7 @@
 const { sendEmail } = require("./emails");
 const { sendMessage } = require("./telegram");
 const { getSMSServiceProviderClient } = require("./sms");
+const { DeliveryError } = require("./errors");
 
 async function sendMessageByEmail(smtpSettings, { recipients, subject, attachmentName, attachmentContent }, body) {
   if (!smtpSettings) {
@@ -29,24 +30,45 @@ async function sendMessageBySMS(smsSettings, { serviceProvider, phoneNumbers }, 
     throw new Error("Can't send message by SMS because service provider is missing");
   }
   let serviceProviderClient = getSMSServiceProviderClient(serviceProvider);
-  for (const phoneNumber of phoneNumbers.replace(' ', '').split(',')) {
-    await serviceProviderClient.sendText(smsSettings, {
-      to: phoneNumber,
-      body
-    });
-  }
+  await sendToEachRecipient(phoneNumbers, (phoneNumber) => serviceProviderClient.sendText(smsSettings, {
+    to: phoneNumber,
+    body
+  }));
 }
 
 async function sendMessageByTelegram(telegramSettings, { parseMode, chatIds }, text) {
   if (!telegramSettings) {
     throw new Error("Can't send message by Telegram because Telegram settings are missing");
   }
-  for (const chatId of chatIds.replace(' ', '').split(',')) {
-    await sendMessage(telegramSettings, {
-      chatId,
-      text,
-      parseMode
-    });
+  await sendToEachRecipient(chatIds, (chatId) => sendMessage(telegramSettings, {
+    chatId,
+    text,
+    parseMode
+  }));
+}
+
+/**
+ * Sends to every recipient of a comma-separated list, even if some of them fail,
+ * and throws a DeliveryError at the end if there were failures
+ */
+async function sendToEachRecipient(commaSeparatedRecipients, send) {
+  const recipients = commaSeparatedRecipients.split(',').map(recipient => recipient.trim()).filter(Boolean);
+  if (!recipients.length) {
+    throw new Error("Can't send message because there are no recipients");
+  }
+  const failedRecipients = [];
+  const errorMessages = [];
+  for (const recipient of recipients) {
+    try {
+      await send(recipient);
+    } catch (err) {
+      failedRecipients.push(recipient);
+      errorMessages.push(`${recipient}: ${err.message}`);
+    }
+  }
+  if (failedRecipients.length) {
+    throw new DeliveryError(errorMessages.join('; '),
+      { failedRecipients, isPartial: failedRecipients.length < recipients.length });
   }
 }
 

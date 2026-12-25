@@ -37,42 +37,56 @@ const sendMessage = async (message, { settings: userSettings }) => {
     logger.error(`Message with id ${id} won't be delivered because it has no destinations`);
     return;
   }
-  let messageDelivered = false;
-  if (destinations.email) {
-    try {
-      await deliveryService.sendMessageByEmail(userSettings.smtp || systemSettings.smtp,
-        destinations.email, content);
-      messageDelivered = true;
-    } catch(err) {
-      logger.error(`Error delivering message by email: ${err.message}`);
+  const deliveries = {
+    email: () => deliveryService.sendMessageByEmail(userSettings.smtp || systemSettings.smtp,
+      destinations.email, content),
+    sms: () => deliveryService.sendMessageBySMS(userSettings.sms, destinations.sms, content),
+    telegram: () => deliveryService.sendMessageByTelegram(userSettings.telegram, {
+      ...destinations.telegram,
+      parseMode: telegramParseMode
+    }, telegramContent),
+  };
+
+  // Destinations that still have to receive the message
+  const pendingDestinations = {};
+  let anyRecipientReached = false;
+  for (const [channel, deliver] of Object.entries(deliveries)) {
+    if (!destinations[channel]) {
+      continue;
     }
-  }
-  if (destinations.sms) {
     try {
-      await deliveryService.sendMessageBySMS(userSettings.sms, destinations.sms, content);
-      messageDelivered = true;
+      await deliver();
+      anyRecipientReached = true;
     } catch(err) {
-      logger.error(`Error delivering message by SMS: ${err.message}`);
-    }
-  }
-  if (destinations.telegram) {
-    try {
-      await deliveryService.sendMessageByTelegram(userSettings.telegram, {
-        ...destinations.telegram,
-        parseMode: telegramParseMode
-      }, telegramContent);
-      messageDelivered = true;
-    } catch(err) {
-      logger.error(`Error delivering message by Telegram: ${err.message}`);
+      logger.error(`Error delivering message with id ${id} by ${channel}: ${err.message}`);
+      anyRecipientReached ||= !!err.isPartial;
+      pendingDestinations[channel] = err.isPartial
+        ? withRecipients(channel, destinations[channel], err.failedRecipients)
+        : destinations[channel];
     }
   }
 
-  if (messageDelivered) {
+  if (!Object.keys(pendingDestinations).length) {
     await messagesService.deleteMessage(id);
     logger.info(`Message with id ${id} sent succesfully and deleted`);
+  } else if (anyRecipientReached) {
+    // Keep only what is missing, so that the next run doesn't send it twice to anyone
+    await messagesService.updatePendingDestinations(id, pendingDestinations);
+    logger.error(`Message with id ${id} was partially delivered, pending destinations (${
+      Object.keys(pendingDestinations).join(', ')}) will be retried in the next run`);
   } else {
-    logger.error(`Message with id ${id} could not be delivered`);
+    logger.error(`Message with id ${id} could not be delivered, it will be retried in the next run`);
   }
+}
+
+const recipientsFieldByChannel = {
+  email: 'recipients',
+  sms: 'phoneNumbers',
+  telegram: 'chatIds',
+};
+
+const withRecipients = (channel, destination, recipients) => {
+  return { ...destination, [recipientsFieldByChannel[channel]]: recipients.join(', ') };
 }
 
 const extractMessageContent = (message) => {

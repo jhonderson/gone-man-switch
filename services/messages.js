@@ -114,6 +114,20 @@ const updateMessage = async ({ id, content, encryption, customEncryptionPassword
 }
 
 /**
+ * Replaces the destinations of a partially delivered message with the ones still pending
+ */
+const updatePendingDestinations = async (id, destinations) => {
+  const { attachmentContent: _content, attachmentName: _name, ...email } = destinations.email || {};
+  const serializableDestinations = destinations.email ? { ...destinations, email } : destinations;
+  // The attachment belongs to the email destination, so it has to go away with it
+  await getDb().run(`
+    UPDATE messages
+    SET ${destinations.email ? "" : "attachment_content = NULL, attachment_name = NULL,"}
+      destinations = ?
+    WHERE id = ?`, JSON.stringify(serializableDestinations), id);
+}
+
+/**
  * Returns an array of messages ready to be delivered. A message is ready to be delivered
  * when 1) the number of days of absence of its associated user are greater than the
  * message check-in frequency days and 2) there is at least one pending check-in
@@ -264,6 +278,7 @@ module.exports = {
   getMessage,
   deleteMessage,
   updateMessage,
+  updatePendingDestinations,
   getMessagesReadyToBeDelivered,
   getMessagesByUserId,
   decryptMessageContentFromEncryptionPayload,

@@ -1,4 +1,5 @@
 var nodemailer = require('nodemailer');
+const { DeliveryError } = require('./errors');
 
 const areEmailRecipientsValid = (recipients) => {
   const emails = (recipients || '').replace(/\s/g, '').split(",");
@@ -38,7 +39,12 @@ const sendEmail = async ({ host, port, secure, from, username, authMechanism, pa
     attachments
   };
 
-  await transporter.sendMail(mailOptions);
+  // It throws only if all the recipients were rejected
+  const { rejected } = await transporter.sendMail(mailOptions);
+  if (rejected && rejected.length) {
+    throw new DeliveryError(`Some email recipients were rejected: ${rejected.join(', ')}`,
+      { failedRecipients: rejected, isPartial: true });
+  }
 }
 
 module.exports = {
