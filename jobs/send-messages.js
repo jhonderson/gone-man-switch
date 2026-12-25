@@ -45,6 +45,7 @@ const sendMessage = async (message, { settings: userSettings }) => {
       ...destinations.telegram,
       parseMode: telegramParseMode
     }, telegramContent),
+    webhook: () => deliveryService.sendMessageByWebhook(destinations.webhook, content),
   };
 
   // Destinations that still have to receive the message

@@ -36,6 +36,11 @@ const getSystemSettings = () => {
       encryptionPassword: process.env.MESSAGE_ENCRYPTION_PASSWORD,
       customEncryptionBodyFormat: 'Hello,\n\nYou received an important encrypted message from someone you know, please decrypt it using the link provided below. You will be asked for a password to decrypt the message, please use the password hint below to guess the password:\n\n - Link: %s\n - Encryption Password Hint: "%s"\n\nRegards',
     },
+    webhook: {
+      // Empty means that any host is allowed
+      allowedHosts: (process.env.WEBHOOK_ALLOWED_HOSTS || '').split(',')
+        .map(host => host.trim().toLowerCase()).filter(Boolean),
+    },
     cookieSession: {
       secret: process.env.COOKIE_SESSION_SECRET || 'default-gonemanswitch-session-cookie-secret',
       maxAgeDays: process.env.COOKIE_SESSION_MAX_AGE_DAYS ? Number(process.env.COOKIE_SESSION_MAX_AGE_DAYS) : 2,

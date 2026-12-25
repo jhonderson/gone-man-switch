@@ -57,6 +57,23 @@ block content
       dt.col.sm-3 Chat Ids
       dd.col-sm-9= message.telegramChatIds
 
+  if message.hasWebhookDestination
+    h1.h5.mb-3.font-weight-normal Webhook
+
+    dl.row
+      dt.col.sm-3 Request
+      dd.col-sm-9 #{message.webhookMethod} #{message.webhookUrl}
+    if message.webhookHeaders
+      dl.row
+        dt.col.sm-3 Headers
+        dd.col-sm-9
+          pre= message.webhookHeaders
+    if message.webhookBody
+      dl.row
+        dt.col.sm-3 Body
+        dd.col-sm-9
+          pre= message.webhookBody
+
   hr
   h1.h3.mb-3.font-weight-normal Check-in Configuration
 
