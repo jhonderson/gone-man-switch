@@ -1,3 +1,4 @@
+const logger = require("../../logger");
 const { sendEmail } = require("./emails");
 const { sendMessage } = require("./telegram");
 const { getSMSServiceProviderClient } = require("./sms");
@@ -41,12 +42,24 @@ async function sendMessageByTelegram(telegramSettings, { parseMode, chatIds }, t
   if (!telegramSettings) {
     throw new Error("Can't send message by Telegram because Telegram settings are missing");
   }
-  for (const chatId of chatIds.replace(' ', '').split(',')) {
-    await sendMessage(telegramSettings, {
-      chatId,
-      text,
-      parseMode
-    });
+  // A wrong chat id should not prevent the others from receiving the message,
+  // so it fails only if nobody received it
+  const errors = [];
+  const chatIdList = chatIds.split(',').map(chatId => chatId.trim()).filter(Boolean);
+  for (const chatId of chatIdList) {
+    try {
+      await sendMessage(telegramSettings, {
+        chatId,
+        text,
+        parseMode
+      });
+    } catch (err) {
+      logger.error(`Error sending Telegram message to chat ${chatId}: ${err.message}`);
+      errors.push(`${chatId}: ${err.message}`);
+    }
+  }
+  if (errors.length == chatIdList.length) {
+    throw new Error(errors.join('; ') || "Can't send message by Telegram because there are no chat ids");
   }
 }
 
