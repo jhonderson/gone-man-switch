@@ -54,6 +54,10 @@ const getMessage = async (id) => {
     FROM messages WHERE id = ?;`, id));
 }
 
+const isMessageOwner = async (id, userId) => {
+  return !!await getDb().get('SELECT id FROM messages WHERE id = ? AND user_id = ?', id, userId);
+}
+
 const deleteMessage = async (id) => {
   await getDb().run('DELETE FROM messages WHERE id = ?', id);
 }
@@ -262,6 +266,7 @@ module.exports = {
   MessageContentEncryption,
   createMessage,
   getMessage,
+  isMessageOwner,
   deleteMessage,
   updateMessage,
   getMessagesReadyToBeDelivered,
