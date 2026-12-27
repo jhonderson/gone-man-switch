@@ -23,6 +23,8 @@ const recurrentJobs = [
 const initBackgroundJobs = async function () {
     for (const job of recurrentJobs) {
         job.jobInstance = new Cron(job.interval, {
+            // Allow steps with a starting value, i.e "5/10 * * * *"
+            sloppyRanges: true,
             catch: (err) => logger.error(`Error running job ${job.jobFunc.name}: ${err.message}`),
         }, job.jobFunc);
     }
