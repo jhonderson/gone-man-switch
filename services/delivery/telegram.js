@@ -11,7 +11,10 @@ const sendMessage = async ({ botToken }, { chatId: chat_id, text, parseMode: par
       parse_mode,
     })
   }`);
-  return res.status == 200;
+  if (!res.ok) {
+    const { description } = await res.json().catch(() => ({}));
+    throw new Error(`Telegram responded with status ${res.status}: ${description || 'unknown error'}`);
+  }
 }
 
 module.exports = {
