@@ -1,5 +1,6 @@
 const asyncHandler = require("express-async-handler");
 const usersService = require('../services/users');
+const logger = require('../logger');
 const deliveryService = require('../services/delivery/delivery');
 
 const systemSettings = require('../services/system').getSystemSettings();
@@ -157,6 +158,7 @@ const sendTestMessageCommonHandler = async (req, res, senderFunction) => {
   try {
     testMessageResult = await senderFunction(user);
   } catch (err) {
+    logger.error(`Error sending test message: ${err.message}`);
     errorSendingTestMessage = [err.message];
   }
   res.render('account', {
