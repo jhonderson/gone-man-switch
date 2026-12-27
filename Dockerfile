@@ -1,17 +1,16 @@
-FROM node:20-alpine AS BUILD_IMAGE
+FROM node:24-alpine AS BUILD_IMAGE
 
 WORKDIR /app
 
 COPY package*.json ./
 
-RUN npm install --production
 RUN npm ci --omit=dev
 
 COPY . .
 
 RUN mkdir ./data
 
-FROM node:20-alpine AS RUNNER_IMAGE
+FROM node:24-alpine AS RUNNER_IMAGE
 
 WORKDIR /app
 
