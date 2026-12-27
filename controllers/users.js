@@ -53,7 +53,10 @@ exports.updateUser = asyncHandler(async (req, res, next) => {
     await usersService.updateUser({
       id: req.params.userId,
       username: req.body.username,
-      role: req.body.role
+      role: req.body.role,
+      newPassword: req.body.newPassword,
+      passwordConfirmation: req.body.passwordConfirmation,
+      isPasswordReset: true,
     });
     res.redirect('/users');
   } catch (err) {

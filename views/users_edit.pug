@@ -20,6 +20,14 @@ block content
           option(selected=(user.role == "USER")) USER
           option(selected=(user.role == "ADMIN")) ADMIN
 
+    div.form-group
+      label(for='newPassword') New Password
+      input.form-control(name='newPassword', id='newPassword', placeholder="Only when resetting the user's password", type='password', autocomplete='new-password')
+
+    div.form-group
+      label(for='passwordConfirmation') Confirm Password
+      input.form-control(name='passwordConfirmation', id='passwordConfirmation', placeholder="Only when resetting the user's password", type='password', autocomplete='new-password')
+
     hr
 
     div.row
