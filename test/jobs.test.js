@@ -185,10 +185,10 @@ test('messages with a custom password are delivered as a link', async () => {
   const { text } = sent.emails.at(-1);
   assert.ok(text.includes('"our dog"'));
   assert.ok(!text.includes('hello'));
-  const payload = text.match(/https:\/\/gone\.example\.com\/messages\/decrypt\/(\S+)/)[1];
+  const payload = text.match(/https:\/\/gone\.example\.com\/messages\/decrypt#(\S+)/)[1];
   assert.equal(decryptMessageContentFromEncryptionPayload(payload, 'pass'), 'hello');
   assert.equal(sent.telegram[0].parse_mode, 'HTML');
-  assert.ok(sent.telegram[0].text.includes(`/messages/decrypt/${payload}</a>`));
+  assert.ok(sent.telegram[0].text.includes(`/messages/decrypt#${payload}</a>`));
 });
 
 test('messages that can not be delivered are kept', async () => {

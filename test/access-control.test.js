@@ -3,7 +3,7 @@ const { createUser, startApp } = require('./helpers');
 const { test } = require('node:test');
 const assert = require('node:assert');
 
-const publicRoutes = ['GET /account/login', 'POST /account/login', 'GET /messages/decrypt/x', 'POST /messages/decrypt', 'GET /checkin/x'];
+const publicRoutes = ['GET /account/login', 'POST /account/login', 'GET /messages/decrypt', 'GET /messages/decrypt/x', 'POST /messages/decrypt', 'GET /checkin/x'];
 const adminPrefixes = ['/users', '/system'];
 
 // Taken from the routers, so routes added in the future are tested too

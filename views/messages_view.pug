@@ -12,7 +12,7 @@ block content
     dt.col.sm-3 Content
     if message.encryption == 'encrypted_custom_encryption_password'
       dd.col-sm-9
-        a.text-muted(href='/messages/decrypt/' + message.encryptionPayload, target='_blank')
+        a.text-muted(href='/messages/decrypt#' + message.encryptionPayload, target='_blank')
           | Decrypt Message Content
           | #{' '}
           i.fa.fa-external-link(arial-hidden)

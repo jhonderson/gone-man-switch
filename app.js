@@ -34,6 +34,8 @@ app.use(logger('dev', {
 }));
 
 app.use(express.json());
+// Encrypted messages are bigger than the default limit of 100kb
+app.use('/messages/decrypt', express.urlencoded({ extended: false, limit: '5mb' }));
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));

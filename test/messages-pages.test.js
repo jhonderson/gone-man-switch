@@ -138,12 +138,23 @@ test('anyone with the link and the password can decrypt a message', async () => 
   }
   const { encryptionPayload } = await messagesService.getMessage(id);
   const visitor = newClient();
+  assert.ok((await client.get(`/messages/${id}`)).text.includes(`/messages/decrypt#${encryptionPayload}`));
+  assert.match((await visitor.get('/messages/decrypt')).text, /messagesDecrypt\.js/);
+  // Links sent by previous versions
   const { status, text } = await visitor.get(`/messages/decrypt/${encryptionPayload}`);
   assert.equal(status, 200);
   assert.ok(text.includes(`value="${encryptionPayload}"`));
   assert.match((await visitor.post('/messages/decrypt', { encryptionPayload, encryptionPassword: 'pass' })).text, /<pre>hello<\/pre>/);
   assert.match((await visitor.post('/messages/decrypt', { encryptionPayload, encryptionPassword: '' })).text, /password field is mandatory/);
   assert.match((await visitor.post('/messages/decrypt', { encryptionPayload: 'nope', encryptionPassword: 'pass' })).text, /Error decrypting message/);
+});
+
+test('long messages can be decrypted', async () => {
+  const content = 'x'.repeat(900 * 1000);
+  const { encryptionPayload } = await messagesService.getMessage(await create({ ...custom, content }));
+  const { status, text } = await newClient().post('/messages/decrypt', { encryptionPayload, encryptionPassword: 'pass' });
+  assert.equal(status, 200);
+  assert.ok(text.includes(content));
 });
 
 test('warns when the system password can not decrypt the message', async () => {

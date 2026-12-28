@@ -12,6 +12,11 @@ router.get('/new', [authMiddleware.requireLoggedIn], messagesController.newMessa
 router.post('/new', [authMiddleware.requireLoggedIn, upload.single('emailAttachment'),
                     ...messagesController.messageCreationInputValidations], messagesController.createMessage);
 
+router.get('/decrypt', messagesController.initMessageDecryption);
+// Links sent by previous versions
+router.get('/decrypt/:encryptionPayload', messagesController.initMessageDecryption);
+router.post('/decrypt', messagesController.messageDecryptionInputValidations, messagesController.decryptMessage);
+
 router.get('/:messageId', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.viewMessage);
 router.get('/:messageId/attachment/download', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.downloadAttachment);
 
@@ -20,8 +25,5 @@ router.get('/:messageId/delete', [authMiddleware.requireLoggedIn, requireMessage
 router.get('/:messageId/edit', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.editMessage);
 router.post('/:messageId/edit', [authMiddleware.requireLoggedIn, requireMessageOwner, upload.single('emailAttachment'),
                     ...messagesController.messageUpdateInputValidations], messagesController.updateMessage);
-
-router.get('/decrypt/:encryptionPayload', messagesController.initMessageDecryption);
-router.post('/decrypt', messagesController.messageDecryptionInputValidations, messagesController.decryptMessage);
 
 module.exports = router;

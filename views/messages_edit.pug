@@ -16,7 +16,7 @@ block content
 
     div.form-group
       if message.encryption == 'encrypted_custom_encryption_password'
-        a.text-muted(href='/messages/decrypt/' + message.encryptionPayload, target='_blank', id='decryptMessageContentLink')
+        a.text-muted(href='/messages/decrypt#' + message.encryptionPayload, target='_blank', id='decryptMessageContentLink')
           | Decrypt Current Message Body
           | #{' '}
           i.fa.fa-external-link(arial-hidden)
