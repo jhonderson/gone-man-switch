@@ -2,6 +2,7 @@ const { createUser, startApp } = require('./helpers');
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const usersService = require('../services/users');
 
 const publicRoutes = ['GET /account/login', 'POST /account/login', 'GET /messages/decrypt/x', 'POST /messages/decrypt', 'GET /checkin/x'];
 const adminPrefixes = ['/users', '/system'];
@@ -35,6 +36,30 @@ test('only the expected routes are public and only admins can use the admin rout
         assert.equal((await user[method](path)).status, 401, name);
       }
     }
+  }
+});
+
+test('changes made by an admin apply to the open sessions', async (t) => {
+  const newClient = await startApp(t);
+  const id = await createUser('admin', 'ADMIN');
+  const client = newClient();
+  await client.login('admin');
+  assert.equal((await client.get('/users')).status, 200);
+
+  await usersService.updateUser({ id, username: 'renamed', role: 'USER' });
+  assert.equal((await client.get('/users')).status, 401);
+  assert.match((await client.get('/')).text, /Logout \(renamed\)/);
+
+  await usersService.updateUser({ id, username: 'renamed', role: 'ADMIN' });
+  assert.equal((await client.get('/users')).status, 200);
+
+  await usersService.deleteUser(id);
+  const { cookies } = client;
+  const session = { ...cookies };
+  for (const path of ['/users', '/system', '/account', '/']) {
+    // An old cookie is not valid either
+    Object.assign(cookies, session);
+    assert.equal((await client.get(path)).location, '/account/login', path);
   }
 });
 

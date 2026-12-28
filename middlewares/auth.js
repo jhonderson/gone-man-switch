@@ -1,3 +1,21 @@
+const usersService = require('../services/users');
+
+/**
+ * The session is stored in a cookie, so it needs to be compared with the database in
+ * case the user was deleted or its role changed after logging in
+ */
+const refreshSession = async (req, res, next) => {
+  if (req.session.loggedin) {
+    const user = await usersService.getUser(req.session.userId);
+    if (!user) {
+      req.session = {};
+    } else if (user.role != req.session.role || user.username != req.session.username) {
+      req.session.role = user.role;
+      req.session.username = user.username;
+    }
+  }
+  next();
+}
 
 const addUserInformationToResponseLocals = async (req, res, next) => {
   if (req.session.loggedin) {
@@ -30,6 +48,7 @@ const requireAdminRole = async (req, res, next) => {
 }
 
 module.exports = {
+  refreshSession,
   addUserInformationToResponseLocals,
   requireLoggedIn,
   requireAdminRole
