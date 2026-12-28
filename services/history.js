@@ -95,6 +95,23 @@ const getHistoryByUserId = async (userId) => {
     LIMIT ?`, userId, maxEntriesToShow);
 }
 
+/**
+ * Returns whether none of the check-in notifications sent during the last absence of the user
+ * reached any destination
+ */
+const hasLastCheckinFailed = async (userId) => {
+  const { attempts, sent } = await getDb().get(`
+    SELECT COUNT(*) AS attempts, COALESCE(SUM(status = 'sent'), 0) AS sent
+    FROM delivery_history
+    WHERE user_id = :user_id AND type = 'checkin' AND last_checkin_at = (
+      SELECT last_checkin_at
+      FROM delivery_history
+      WHERE user_id = :user_id AND type = 'checkin'
+      ORDER BY created_at DESC
+      LIMIT 1)`, { ':user_id': userId });
+  return attempts > 0 && sent == 0;
+}
+
 const clearHistoryByUserId = async (userId) => {
   await getDb().run('DELETE FROM delivery_history WHERE user_id = ?', userId);
 }
@@ -104,5 +121,6 @@ module.exports = {
   HistoryStatus,
   recordDelivery,
   getHistoryByUserId,
+  hasLastCheckinFailed,
   clearHistoryByUserId,
 }

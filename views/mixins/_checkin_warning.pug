@@ -1,0 +1,18 @@
+mixin showCheckinWarning(hasNoCheckinDestination, hasLastCheckinFailed)
+  if hasNoCheckinDestination
+    div.alert.alert-warning
+      b.warning Warning: 
+      | Your account doesn't have any check-in destination configured. The system requires at least
+      |  one to be able to send you check-in notifications, configure one by going to
+      a.p-2.text-muted(href='/account#checkindestinations') your account
+  else if hasLastCheckinFailed
+    div.alert.alert-warning
+      b.warning Warning: 
+      | Your last check-in notification could not be sent, and your messages are not delivered until
+      |  you receive one. See the error in your
+      |
+      a.text-muted(href='/history') history
+      | , and then review and test the settings in
+      |
+      a.text-muted(href='/account') your account
+      | . Clear your history to hide this warning.
