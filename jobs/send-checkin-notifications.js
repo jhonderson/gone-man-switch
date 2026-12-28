@@ -13,13 +13,46 @@ const sendCheckinNotifications = async () => {
   for (const user of usersNeedingCheckin) {
     await sendMessageCheckinNotification(user);
   }
+  for (const reminder of await checkinService.getPendingReminders()) {
+    await sendReminder(reminder);
+  }
   logger.debug('[checkin-notifications] done');
 }
 
 const sendMessageCheckinNotification = async ({ id }) => {
-  const { settings: userSettings, checkinDestinations: destinations } = await usersService.getUser(id);
   const checkinNotificationId = await checkinService.createCheckinNotificationForUser(id);
-  const notificationContent = util.format(systemSettings.checkin.email.bodyFormat, buildCheckinUrl(checkinNotificationId));
+  const url = buildCheckinUrl(checkinNotificationId);
+  const delivered = await notifyUser(id, systemSettings.checkin.email.subject,
+    (formatLink) => util.format(systemSettings.checkin.email.bodyFormat, formatLink(url)));
+  if (!delivered) {
+    logger.error(`Check-in notification for user with id ${id} could not be delivered`);
+    await checkinService.deleteCheckinNotification(checkinNotificationId);
+  } else {
+    logger.info(`Notification sent succesfully for user with id ${id}`);
+  }
+}
+
+const sendReminder = async ({ notificationId, userId, daysUntilDelivery }) => {
+  const url = buildCheckinUrl(notificationId);
+  const remainingTime = daysUntilDelivery < 1 ? 'less than a day'
+    : `about ${daysUntilDelivery} day${daysUntilDelivery > 1 ? 's' : ''}`;
+  const delivered = await notifyUser(userId, systemSettings.checkin.email.reminderSubject,
+    (formatLink) => util.format(systemSettings.checkin.email.reminderBodyFormat, remainingTime, formatLink(url)));
+  if (!delivered) {
+    // It is sent again the next time the job runs
+    logger.error(`Check-in reminder for user with id ${userId} could not be delivered`);
+  } else {
+    await checkinService.markCheckinNotificationAsReminded(notificationId);
+    logger.info(`Reminder sent succesfully for user with id ${userId}`);
+  }
+}
+
+/**
+ * Sends a text to all the check-in destinations of the user. Returns whether at least one received it
+ */
+const notifyUser = async (id, subject, buildContent) => {
+  const { settings: userSettings, checkinDestinations: destinations } = await usersService.getUser(id);
+  const notificationContent = buildContent((link) => link);
 
   const record = (channel, error) => historyService.recordDelivery({
     userId: id, type: historyService.HistoryType.checkin, channel, destination: destinations[channel], error
@@ -30,7 +63,7 @@ const sendMessageCheckinNotification = async ({ id }) => {
     try {
       await deliveryService.sendMessageByEmail(userSettings.smtp || systemSettings.smtp, {
           ...destinations.email,
-          subject: systemSettings.checkin.email.subject
+          subject
         }, notificationContent);
       notificationDelivered = true;
       await record('email');
@@ -50,13 +83,11 @@ const sendMessageCheckinNotification = async ({ id }) => {
     }
   }
   if (destinations.telegram) {
-    const htmlFormattedNotificationContent = util.format(systemSettings.checkin.email.bodyFormat,
-      formatLinkUsingHTML(buildCheckinUrl(checkinNotificationId)));
     try {
       await deliveryService.sendMessageByTelegram(userSettings.telegram, {
           ...destinations.telegram,
           parseMode: 'HTML'
-        }, htmlFormattedNotificationContent);
+        }, buildContent(formatLinkUsingHTML));
       notificationDelivered = true;
       await record('telegram');
     } catch(err) {
@@ -65,12 +96,8 @@ const sendMessageCheckinNotification = async ({ id }) => {
     }
   }
 
-  if (!notificationDelivered) {
-    logger.error(`Check-in notification for message with id ${id} could not be delivered`);
-    await checkinService.deleteCheckinNotification(checkinNotificationId);
-  } else {
-    logger.info(`Notification sent succesfully for user with id ${id}`);
-  }
+  await usersService.updateUserCheckinFailure(id, !notificationDelivered);
+  return notificationDelivered;
 }
 
 function buildCheckinUrl(checkinNotificationId) {

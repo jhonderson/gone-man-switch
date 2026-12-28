@@ -20,6 +20,7 @@ async function initializeDatabase() {
 async function runMigrations() {
   await moveLastCheckinColumnToUserLevel();
   await addSupportForMultipleDeliveryDestinations();
+  await addSupportForCheckinReminders();
 }
 
 /**
@@ -134,6 +135,18 @@ async function addSupportForMultipleDeliveryDestinations() {
   }
 }
 
+/**
+ * Adds the columns needed to remind users to check in, and to warn them when they can't be reached.
+ */
+async function addSupportForCheckinReminders() {
+  if (await doesTableExist('users') && !await doesTableContainColumn('users', 'checkin_failed_at', 'TEXT')) {
+    await db.run('ALTER TABLE users ADD COLUMN checkin_failed_at TEXT');
+  }
+  if (await doesTableExist('checkin_notifications') && !await doesTableContainColumn('checkin_notifications', 'reminded_at', 'TEXT')) {
+    await db.run('ALTER TABLE checkin_notifications ADD COLUMN reminded_at TEXT');
+  }
+}
+
 async function createTables() {
   await db.run(
     `PRAGMA foreign_keys = ON`);
@@ -146,7 +159,8 @@ async function createTables() {
               created_at TEXT,
               last_checkin_at TEXT,
               checkin_destinations TEXT,
-              settings TEXT
+              settings TEXT,
+              checkin_failed_at TEXT
           )`);
   await db.run(
     `CREATE TABLE IF NOT EXISTS messages (
@@ -170,6 +184,7 @@ async function createTables() {
               id TEXT PRIMARY KEY,
               user_id TEXT,
               sent_at TEXT,
+              reminded_at TEXT,
               FOREIGN KEY (user_id) 
                 REFERENCES users (id) 
                     ON DELETE CASCADE 

@@ -117,6 +117,7 @@ exports.sendTestEmail = asyncHandler(async (req, res, next) => {
         recipients: req.body.testEmailRecipients,
         subject: "Gone Man's Switch - Test Email"
       }, "Hello,\n\nIt looks like your SMTP configuration is correct!\n\nCheers");
+    await usersService.updateUserCheckinFailure(user.id, false);
     return `Email test message sent succesfully using ${user.settings.smtp?
       'account-level': 'environment-variable'} SMTP settings`;
   });
@@ -129,6 +130,7 @@ exports.sendTestSMSMessage = asyncHandler(async (req, res, next) => {
         serviceProvider: req.body.testSMSServiceProvider,
         phoneNumbers: req.body.testSMSPhoneNumbers
       }, "Hello,\n\nIt looks like your SMS configuration is correct!\n\nCheers,\nGone Man's Switch");
+    await usersService.updateUserCheckinFailure(user.id, false);
     return "SMS test message sent succesfully";
   });
 });
@@ -139,6 +141,7 @@ exports.sendTestTelegramMessage = asyncHandler(async (req, res, next) => {
       {
         chatIds: req.body.testTelegramChatIds
       }, "Hello,\n\nIt looks like your Telegram configuration is correct!\n\nCheers,\nGone Man's Switch");
+    await usersService.updateUserCheckinFailure(user.id, false);
     return "Telegram test message sent succesfully";
   });
 });

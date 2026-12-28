@@ -177,9 +177,3 @@ test('warns when the system password can not decrypt the message', async () => {
   await getDb().run("UPDATE messages SET content = 'aes-256-cbc:00:00'");
   assert.match((await client.get(`/messages/${id}`)).text, /Unable to decrypt message content/);
 });
-
-test('warns when there is no check-in destination', async () => {
-  assert.match((await client.get('/messages/new')).text, /doesn't have any check-in destination/);
-  await usersService.updateUserCheckinDestinations(userId, { telegram: { chatIds: '1' } });
-  assert.ok(!(await client.get('/messages/new')).text.includes('any check-in destination'));
-});

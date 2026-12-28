@@ -22,6 +22,8 @@ const areEmailRecipientsValid = (recipients) => {
   return emails.length > 0;
 };
 
+const isSMTPConfigured = (smtp) => !!(smtp?.host && smtp.port && smtp.from);
+
 const isOAuth2 = (authMechanism) => (authMechanism || '').toLowerCase() == 'oauth2';
 
 /**
@@ -56,10 +58,11 @@ const buildAuth = ({ username, authMechanism, password, oauth }) => {
   };
 }
 
-const sendEmail = async ({ host, port, secure, from, username, authMechanism, password, oauth }, { recipients, subject, body, attachments }) => {
-  if (!host || !port || !from) {
+const sendEmail = async (smtp, { recipients, subject, body, attachments }) => {
+  if (!isSMTPConfigured(smtp)) {
     throw new Error("Can't send email because some required SMTP settings are missing");
   }
+  const { host, port, secure, from, username, authMechanism, password, oauth } = smtp;
   const transporter = nodemailer.createTransport({
     ...smtpTimeouts,
     host,
@@ -81,5 +84,6 @@ const sendEmail = async ({ host, port, secure, from, username, authMechanism, pa
 
 module.exports = {
   areEmailRecipientsValid,
+  isSMTPConfigured,
   sendEmail,
 }

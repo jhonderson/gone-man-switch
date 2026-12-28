@@ -1,20 +1,22 @@
 const asyncHandler = require("express-async-handler");
 const messagesService = require('../services/messages');
 const usersService = require('../services/users');
+const checkinService = require('../services/checkin');
 const { body, validationResult } = require('express-validator');
 const multer  = require('multer');
 
 exports.listMessages = asyncHandler(async (req, res, next) => {
   const messages = await messagesService.getMessagesByUserId(req.session.userId);
-  res.render('index', { messages });
+  // Without messages there is nothing to check in for
+  const checkinWarning = messages.length ? await getCheckinWarning(req.session.userId) : undefined;
+  res.render('index', { messages, checkinWarning });
 });
 
 exports.newMessage = asyncHandler(async (req, res, next) => {
-  const user = await usersService.getUser(req.session.userId);
-  res.locals.userHasNoCheckinDestination = user
-    && (!user.checkinDestinations || !Object.keys(user.checkinDestinations).length);
-  res.render('messages_new');
+  res.render('messages_new', { checkinWarning: await getCheckinWarning(req.session.userId) });
 });
+
+const getCheckinWarning = async (userId) => checkinService.getCheckinWarning(await usersService.getUser(userId));
 
 exports.createMessage = asyncHandler(async (req, res, next) => {
   const validationResults = validationResult(req);

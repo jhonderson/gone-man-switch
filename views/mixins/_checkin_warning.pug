@@ -1,0 +1,11 @@
+mixin showCheckinWarning(checkinWarning)
+  if checkinWarning
+    div.alert.alert-warning
+      b.warning Warning: 
+      if checkinWarning == 'failed'
+        | The last time the system tried to send you a check-in notification, it could not be sent. Your
+        |  messages may not be delivered until this is fixed, so please review and test your settings in
+      else
+        | The system has no way to send you check-in notifications, and without them your messages
+        |  are not delivered. Configure a check-in destination, and the settings it needs, in
+      a.p-2.text-muted(href='/account#checkindestinations') your account

@@ -161,6 +161,10 @@ Check-in configuration section has two entries:
 
 Simple right?
 
+While the system waits for your response it reminds you to check in: halfway through the waiting time (if it's 4 days or longer), and one day before a message is delivered.
+
+If the system isn't able to send you check-in notifications your messages are not delivered. When that happens you'll see a warning in the home page.
+
 #### Message Content Encryption
 
 By default, the message content is stored as plain text in the system's database. However, you can choose to encrypt it, these are the available encryption options:

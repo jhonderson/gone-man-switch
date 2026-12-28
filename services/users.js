@@ -29,7 +29,7 @@ const createUser = async ({username, password, passwordConfirmation, role}) => {
 const getUser = async (id) => {
   return parseUser(await getDb().get(`
     SELECT id, username, role, created_at AS createdAte, last_checkin_at AS lastCheckinAt,
-    checkin_destinations AS checkinDestinations, settings
+    checkin_destinations AS checkinDestinations, settings, checkin_failed_at AS checkinFailedAt
     FROM users WHERE id = ?`, id));
 }
 
@@ -70,6 +70,13 @@ const updateUser = async ({id, username, currentPassword, newPassword, passwordC
 
 const updateUserLastCheckin = async (id) => {
   await getDb().run("UPDATE users SET last_checkin_at = ? WHERE id = ?", new Date().toISOString(), id);
+}
+
+/**
+ * Remembers whether the last check-in notification reached the user, to warn them if it didn't
+ */
+const updateUserCheckinFailure = async (id, hasFailed) => {
+  await getDb().run("UPDATE users SET checkin_failed_at = ? WHERE id = ?", hasFailed ? new Date().toISOString() : null, id);
 }
 
 const deleteUser = async (id) => {
@@ -116,7 +123,7 @@ const updateUserCheckinDestinations = async (id, checkinDestinations) => {
       throw new Error(`SMS Service provider is not supported: ${checkinDestinations.sms.serviceProvider}`);
     }
   }
-  await getDb().run("UPDATE users SET checkin_destinations = ? WHERE id = ?",
+  await getDb().run("UPDATE users SET checkin_destinations = ?, checkin_failed_at = NULL WHERE id = ?",
     JSON.stringify(checkinDestinations), id);
 }
 
@@ -139,7 +146,7 @@ const updateUserSettings = async (id, settings) => {
     settings.telegram = settings.telegram || {};
     settings.telegram.botToken ||= currentSettings.telegram.botToken;
   }
-  await getDb().run("UPDATE users SET settings = ? WHERE id = ?",
+  await getDb().run("UPDATE users SET settings = ?, checkin_failed_at = NULL WHERE id = ?",
     JSON.stringify(settings), id);
 }
 
@@ -169,6 +176,7 @@ module.exports = {
   getUser,
   updateUser,
   updateUserLastCheckin,
+  updateUserCheckinFailure,
   deleteUser,
   getAllUsers,
   getUserByUsernameAndPassword,
