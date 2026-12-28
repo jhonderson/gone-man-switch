@@ -2,18 +2,15 @@ extends layout
 
 include mixins/_errors
 include mixins/_documentation_link
+include mixins/_checkin_warning
 
 block content
 
   h1.h2 New Message
 
-  if userHasNoCheckinDestination
+  if hasNoCheckinDestination
     hr
-    div.alert.alert-warning
-      b.warning Warning: 
-      | Your account doesn't have any check-in destination configured. The system requires at least
-      |  one to be able to send you check-in notifications, configure one by going to
-      a.p-2.text-muted(href='/account#checkindestinations') your account
+    +showCheckinWarning(hasNoCheckinDestination)
 
   form(method='post', enctype="multipart/form-data")
     hr
