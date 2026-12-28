@@ -1,0 +1,20 @@
+# Dependabot upgrades the npm dependencies. Its PRs are merged by tests.yml when everything
+# passes, except for major upgrades, which are only proposed when they fix a vulnerability.
+# The fixes for vulnerabilities don't follow this schedule, they are opened as soon as they
+# are known. They have to be enabled in the repository settings (Dependabot security updates).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    # Wait before using a new version, in case it's broken or malicious
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: [ "*" ]
