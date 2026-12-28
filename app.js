@@ -38,6 +38,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.use(authMiddleware.refreshSession);
 app.use(authMiddleware.addUserInformationToResponseLocals);
 app.use(checkinMiddleware.updateUserLastCheckin);
 

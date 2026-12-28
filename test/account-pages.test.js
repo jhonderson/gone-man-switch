@@ -127,5 +127,7 @@ test('test messages show the errors', async () => {
 
 test('the session is closed when the user no longer exists', async () => {
   await usersService.deleteUser(id);
-  assert.equal((await client.get('/account')).location, '/account/logout');
+  for (const path of ['/', '/account', '/messages/new']) {
+    assert.equal((await client.get(path)).location, '/account/login', path);
+  }
 });
