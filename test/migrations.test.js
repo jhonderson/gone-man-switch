@@ -70,7 +70,7 @@ test('the migrated database has the same columns as a new one', async () => {
     users: ['checkin_destinations', 'created_at', 'id', 'last_checkin_at', 'password_hash', 'role', 'settings', 'username'],
     messages: ['attachment_content', 'attachment_name', 'checkin_frequency_days', 'checkin_waiting_days', 'content',
       'custom_encryption_pass_hint', 'destinations', 'encryption', 'id', 'user_id'],
-    checkin_notifications: ['id', 'sent_at', 'user_id'],
+    checkin_notifications: ['id', 'reminded_at', 'sent_at', 'user_id'],
   };
   for (const [table, names] of Object.entries(expected)) {
     assert.deepEqual(await columns(getDb(), table), names, table);

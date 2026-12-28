@@ -10,16 +10,24 @@ const systemSettings = require('../services/system').getSystemSettings();
 const sendCheckinNotifications = async () => {
   logger.debug('[checkin-notifications] starting...');
   const usersNeedingCheckin = await checkinService.getUsersNeedingCheckin();
-  for (const user of usersNeedingCheckin) {
+  const usersNeedingReminder = await checkinService.getUsersNeedingReminder();
+  for (const user of [...usersNeedingCheckin, ...usersNeedingReminder]) {
     await sendMessageCheckinNotification(user);
   }
   logger.debug('[checkin-notifications] done');
 }
 
-const sendMessageCheckinNotification = async ({ id }) => {
+/**
+ * pendingNotificationId and daysUntilDelivery: only when reminding the user of a notification
+ * that was already sent
+ */
+const sendMessageCheckinNotification = async ({ id, pendingNotificationId, daysUntilDelivery }) => {
   const { settings: userSettings, checkinDestinations: destinations } = await usersService.getUser(id);
-  const checkinNotificationId = await checkinService.createCheckinNotificationForUser(id);
-  const notificationContent = util.format(systemSettings.checkin.email.bodyFormat, buildCheckinUrl(checkinNotificationId));
+  const checkinNotificationId = pendingNotificationId || await checkinService.createCheckinNotificationForUser(id);
+  const { subject, bodyFormat, reminderSubject, reminderBodyFormat } = systemSettings.checkin.email;
+  const notificationFormat = pendingNotificationId
+    ? util.format(reminderBodyFormat, daysUntilDelivery == 1 ? 'one day' : `${daysUntilDelivery} days`, '%s') : bodyFormat;
+  const notificationContent = util.format(notificationFormat, buildCheckinUrl(checkinNotificationId));
 
   const record = (channel, error) => historyService.recordDelivery({
     userId: id, type: historyService.HistoryType.checkin, channel, destination: destinations[channel], error
@@ -30,7 +38,7 @@ const sendMessageCheckinNotification = async ({ id }) => {
     try {
       await deliveryService.sendMessageByEmail(userSettings.smtp || systemSettings.smtp, {
           ...destinations.email,
-          subject: systemSettings.checkin.email.subject
+          subject: pendingNotificationId ? reminderSubject : subject
         }, notificationContent);
       notificationDelivered = true;
       await record('email');
@@ -50,7 +58,7 @@ const sendMessageCheckinNotification = async ({ id }) => {
     }
   }
   if (destinations.telegram) {
-    const htmlFormattedNotificationContent = util.format(systemSettings.checkin.email.bodyFormat,
+    const htmlFormattedNotificationContent = util.format(notificationFormat,
       formatLinkUsingHTML(buildCheckinUrl(checkinNotificationId)));
     try {
       await deliveryService.sendMessageByTelegram(userSettings.telegram, {
@@ -67,8 +75,13 @@ const sendMessageCheckinNotification = async ({ id }) => {
 
   if (!notificationDelivered) {
     logger.error(`Check-in notification for message with id ${id} could not be delivered`);
-    await checkinService.deleteCheckinNotification(checkinNotificationId);
+    if (!pendingNotificationId) {
+      await checkinService.deleteCheckinNotification(checkinNotificationId);
+    }
   } else {
+    if (pendingNotificationId) {
+      await checkinService.markCheckinNotificationAsReminded(pendingNotificationId);
+    }
     logger.info(`Notification sent succesfully for user with id ${id}`);
   }
 }
