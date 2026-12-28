@@ -161,6 +161,8 @@ Check-in configuration section has two entries:
 
 Simple right?
 
+If you don't respond, you'll receive a reminder one day before a message is delivered (unless you chose to wait only 1 day).
+
 #### Message Content Encryption
 
 By default, the message content is stored as plain text in the system's database. However, you can choose to encrypt it, these are the available encryption options:

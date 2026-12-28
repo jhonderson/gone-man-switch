@@ -34,6 +34,8 @@ const getSystemSettings = () => {
       email: {
         subject: "Gone Man's Switch - Check-in Notification",
         bodyFormat: "Hello,\n\nCould you please confirm you are still available using the following link?: %s\n\nThanks,\nGone Man's Switch",
+        reminderSubject: "Gone Man's Switch - Reminder: Please Check In",
+        reminderBodyFormat: "Hello,\n\nYou haven't responded to your check-in notification, and a message will be delivered in about one day.\n\nIf you are still available, please confirm it using the following link: %s\n\nThanks,\nGone Man's Switch",
       }
     },
     message: {

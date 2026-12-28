@@ -18,6 +18,31 @@ const getUsersNeedingCheckin = async () => {
       AND (julianday('now') - julianday(users.last_checkin_at)) > messages.checkin_frequency_days`);
 }
 
+/**
+ * Return the users to remind that they have a pending check-in notification, one day before
+ * the delivery of each message. The extra hour is because the job doesn't run at the
+ * exact same time every day
+ */
+const getUsersNeedingReminder = async () => {
+  return getDb().all(`
+    SELECT DISTINCT id, pendingNotificationId
+    FROM (
+      SELECT users.id AS id, checkin_notifications.id AS pendingNotificationId,
+        julianday(COALESCE(reminded_at, sent_at)) AS lastNoticeAt,
+        MAX(julianday(sent_at) + checkin_waiting_days, julianday(last_checkin_at) + checkin_frequency_days) AS deliveryAt
+      FROM checkin_notifications
+        INNER JOIN users
+          ON checkin_notifications.user_id = users.id
+        INNER JOIN messages
+          ON users.id = messages.user_id)
+    WHERE julianday('now') BETWEEN deliveryAt - 25 / 24.0 AND deliveryAt
+      AND lastNoticeAt < deliveryAt - 25 / 24.0`);
+}
+
+const markCheckinNotificationAsReminded = async (id) => {
+  await getDb().run('UPDATE checkin_notifications SET reminded_at = ? WHERE id = ?', new Date().toISOString(), id);
+}
+
 const createCheckinNotificationForUser = async (userId) => {
   const notificationId = require('crypto').randomBytes(64).toString('hex');
   await getDb().run('INSERT INTO checkin_notifications(id, user_id, sent_at) VALUES (:id, :user_id, :sent_at)', {
@@ -72,6 +97,8 @@ const deleteOrphanCheckinNotifications = async () => {
 
 module.exports = {
   getUsersNeedingCheckin,
+  getUsersNeedingReminder,
+  markCheckinNotificationAsReminded,
   createCheckinNotificationForUser,
   doCheckin,
   doCheckinByUserId,

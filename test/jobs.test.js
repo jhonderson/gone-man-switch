@@ -204,3 +204,69 @@ test('messages that can not be delivered are kept', async () => {
   assert.equal(sent.emails.length, 0);
   assert.deepEqual((await messageIds()).sort(), [empty, withoutDestinations].sort());
 });
+
+test('reminds the user one day before a delivery', async () => {
+  await usersService.updateUserCheckinDestinations(userId, {
+    email: { recipients: 'alice@example.com' }, sms: { serviceProvider: 'twilio', phoneNumbers: '+9' }, telegram: { chatIds: '9' }
+  });
+  const reminders = async () => {
+    const before = sent.emails.length;
+    await sendCheckinNotifications();
+    await sendCheckinNotifications();
+    return sent.emails.length - before;
+  };
+  await createMessage(userId, { checkinWaitingDays: 7 });
+  await absentFor(10);
+  await sendCheckinNotifications();
+  const [{ id }] = await notifications();
+
+  await notifiedAgo(5.9);
+  assert.equal(await reminders(), 0);
+  // Almost one day before, since the job doesn't run at the exact same time every day
+  await notifiedAgo(5.9999);
+  failing.add('email').add('sms').add('telegram');
+  assert.equal(await reminders(), 0);
+  failing.clear();
+  assert.equal(await reminders(), 1, 'it is sent only once, and again if nobody received it');
+  assert.match(sent.emails.at(-1).subject, /Reminder/);
+  for (const text of [sent.emails.at(-1).text, sent.sms.at(-1).body, sent.telegram.at(-1).text]) {
+    assert.match(text, /in about one day/);
+    assert.ok(text.includes(`/checkin/${id}`), 'it has the same link');
+  }
+
+  // Reminders don't extend the waiting time
+  await notifiedAgo(7.1);
+  assert.equal(await reminders(), 0);
+  await sendMessages();
+  assert.deepEqual(await messageIds(), []);
+});
+
+test('no reminder after a check-in, or when the waiting time is 1 day', async () => {
+  await createMessage(userId, { checkinWaitingDays: 1 });
+  await absentFor(10);
+  await sendCheckinNotifications();
+  await notifiedAgo(0.9999);
+  await sendCheckinNotifications();
+  assert.equal(sent.emails.length, 1);
+
+  await createMessage(userId, { checkinWaitingDays: 2 });
+  await checkinService.doCheckinByUserId(userId);
+  await sendCheckinNotifications();
+  assert.equal(sent.emails.length, 1);
+});
+
+test('messages that need a longer absence have their own reminder', async () => {
+  await createMessage(userId, { checkinFrequencyDays: 30, checkinWaitingDays: 2 });
+  await createMessage(userId, { checkinFrequencyDays: 5, checkinWaitingDays: 2 });
+  await absentFor(10);
+  await sendCheckinNotifications();
+  await notifiedAgo(1);
+  await sendCheckinNotifications();
+  assert.equal(sent.emails.length, 2);
+
+  await absentFor(29);
+  await getDb().run('UPDATE checkin_notifications SET sent_at = ?, reminded_at = ?', daysAgo(20), daysAgo(19));
+  await sendCheckinNotifications();
+  await sendCheckinNotifications();
+  assert.equal(sent.emails.length, 3);
+});
