@@ -2,6 +2,7 @@ const logger = require("../../logger");
 const { sendEmail } = require("./emails");
 const { sendMessage } = require("./telegram");
 const { getSMSServiceProviderClient } = require("./sms");
+const { callWebhook } = require("./webhooks");
 
 async function sendMessageByEmail(smtpSettings, { recipients, subject, attachmentName, attachmentContent }, body) {
   if (!smtpSettings) {
@@ -63,8 +64,13 @@ async function sendMessageByTelegram(telegramSettings, { parseMode, chatIds }, t
   }
 }
 
+async function sendMessageByWebhook(webhook, content) {
+  await callWebhook(webhook, content);
+}
+
 module.exports = {
   sendMessageByEmail,
   sendMessageBySMS,
   sendMessageByTelegram,
+  sendMessageByWebhook,
 }
