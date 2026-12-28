@@ -59,7 +59,7 @@ exports.downloadAttachment = asyncHandler(async (req, res, next) => {
     if (message.destinations.email && message.destinations.email.attachmentContent) {
       const readStream = new (require('stream')).PassThrough();
       readStream.end(message.destinations.email.attachmentContent);
-      res.set('Content-disposition', 'attachment; filename=' + message.destinations.email.attachmentName);
+      res.attachment(message.destinations.email.attachmentName);
       res.set('Content-Type', 'text/plain');
       readStream.pipe(res);
     } else {

@@ -122,6 +122,20 @@ test('the attachment can be downloaded', async () => {
   assert.match((await client.get(`/messages/${await create()}/attachment/download`)).text, /no email attachment/);
 });
 
+test('the attachment name can have any character', async () => {
+  for (const name of ['my résumé.txt', '遺言 🎉.pdf', 'a; b.txt']) {
+    await getDb().run('DELETE FROM messages');
+    const id = await create({}, { name, content: 'x' });
+    assert.equal((await messagesService.getMessage(id)).destinations.email.attachmentName, name);
+    const res = await client.get(`/messages/${id}/attachment/download`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('content-type'), /^text\/plain/);
+    const disposition = res.headers.get('content-disposition');
+    const encodedName = disposition.match(/filename\*=UTF-8''(.*)$/)?.[1];
+    assert.equal(encodedName ? decodeURIComponent(encodedName) : disposition.match(/filename="(.*)"/)[1], name);
+  }
+});
+
 test('the content is escaped', async () => {
   const id = await create({ content: '<script>alert(1)</script>' });
   for (const path of ['/', `/messages/${id}`, `/messages/${id}/edit`, `/messages/${id}/delete`]) {

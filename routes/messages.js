@@ -6,7 +6,11 @@ const messagesController = require("../controllers/messages");
 const authMiddleware = require('../middlewares/auth');
 const { requireMessageOwner } = require('../middlewares/messages');
 
-const upload = multer({ storage: messagesController.multerAttachmentFileStorage });
+const upload = multer({
+  storage: messagesController.multerAttachmentFileStorage,
+  // Browsers send the file name in UTF-8
+  defParamCharset: 'utf8',
+});
 
 router.get('/new', [authMiddleware.requireLoggedIn], messagesController.newMessage);
 router.post('/new', [authMiddleware.requireLoggedIn, upload.single('emailAttachment'),
