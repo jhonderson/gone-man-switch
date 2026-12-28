@@ -19,24 +19,36 @@ const getUsersNeedingCheckin = async () => {
 }
 
 /**
- * Return the users to remind that they have a pending check-in notification, one day before
- * the delivery of each message. The extra hour is because the job doesn't run at the
- * exact same time every day
+ * Return the users to remind that they have a pending check-in notification: halfway through
+ * the time left for the next delivery (if it's 4 days or longer), and one day before the delivery
+ * of each message. Reminders are due one hour earlier because the job doesn't run at
+ * the exact same time every day
  */
 const getUsersNeedingReminder = async () => {
   return getDb().all(`
-    SELECT DISTINCT id, pendingNotificationId
-    FROM (
-      SELECT users.id AS id, checkin_notifications.id AS pendingNotificationId,
-        julianday(COALESCE(reminded_at, sent_at)) AS lastNoticeAt,
+    WITH deliveries AS (
+      SELECT users.id AS userId, checkin_notifications.id AS notificationId, julianday(sent_at) AS sentAt,
+        julianday(COALESCE(reminded_at, sent_at)) + 1 / 24.0 AS lastNoticeAt,
+        julianday('now') + 1 / 24.0 AS currentTime,
         MAX(julianday(sent_at) + checkin_waiting_days, julianday(last_checkin_at) + checkin_frequency_days) AS deliveryAt
       FROM checkin_notifications
         INNER JOIN users
           ON checkin_notifications.user_id = users.id
         INNER JOIN messages
-          ON users.id = messages.user_id)
-    WHERE julianday('now') BETWEEN deliveryAt - 25 / 24.0 AND deliveryAt
-      AND lastNoticeAt < deliveryAt - 25 / 24.0`);
+          ON users.id = messages.user_id
+    ), pendingDeliveries AS (
+      SELECT *, MIN(deliveryAt) OVER (PARTITION BY notificationId) AS nextDeliveryAt
+      FROM deliveries
+      WHERE deliveryAt > julianday('now')
+    ), reminders AS (
+      SELECT *, deliveryAt - 1 AS remindAt FROM pendingDeliveries
+      UNION ALL
+      SELECT *, (sentAt + nextDeliveryAt) / 2 AS remindAt FROM pendingDeliveries WHERE nextDeliveryAt - sentAt > 3.9
+    )
+    SELECT DISTINCT userId AS id, notificationId AS pendingNotificationId,
+      MAX(1, CAST(ROUND(nextDeliveryAt - julianday('now')) AS INTEGER)) AS daysUntilDelivery
+    FROM reminders
+    WHERE lastNoticeAt < remindAt AND remindAt <= currentTime`);
 }
 
 const markCheckinNotificationAsReminded = async (id) => {

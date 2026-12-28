@@ -161,7 +161,7 @@ Check-in configuration section has two entries:
 
 Simple right?
 
-If you don't respond, you'll receive a reminder one day before a message is delivered (unless you chose to wait only 1 day).
+If you don't respond you'll receive reminders: halfway through the waiting time (if it's 4 days or longer), and one day before a message is delivered (unless you chose to wait only 1 day).
 
 #### Message Content Encryption
 

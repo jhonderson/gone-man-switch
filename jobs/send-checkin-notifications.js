@@ -18,13 +18,15 @@ const sendCheckinNotifications = async () => {
 }
 
 /**
- * pendingNotificationId: only when reminding the user of a notification that was already sent
+ * pendingNotificationId and daysUntilDelivery: only when reminding the user of a notification
+ * that was already sent
  */
-const sendMessageCheckinNotification = async ({ id, pendingNotificationId }) => {
+const sendMessageCheckinNotification = async ({ id, pendingNotificationId, daysUntilDelivery }) => {
   const { settings: userSettings, checkinDestinations: destinations } = await usersService.getUser(id);
   const checkinNotificationId = pendingNotificationId || await checkinService.createCheckinNotificationForUser(id);
   const { subject, bodyFormat, reminderSubject, reminderBodyFormat } = systemSettings.checkin.email;
-  const notificationFormat = pendingNotificationId ? reminderBodyFormat : bodyFormat;
+  const notificationFormat = pendingNotificationId
+    ? util.format(reminderBodyFormat, daysUntilDelivery == 1 ? 'one day' : `${daysUntilDelivery} days`, '%s') : bodyFormat;
   const notificationContent = util.format(notificationFormat, buildCheckinUrl(checkinNotificationId));
 
   const record = (channel, error) => historyService.recordDelivery({
