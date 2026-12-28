@@ -123,18 +123,16 @@ const updateUserCheckinDestinations = async (id, checkinDestinations) => {
 const updateUserSettings = async (id, settings) => {
   const { currentSettingsStr } = await getDb().get('SELECT settings AS currentSettingsStr FROM users WHERE id = ?', id);
   const currentSettings = JSON.parse(currentSettingsStr);
-  if (currentSettings.smtp && currentSettings.smtp.password) {
-    settings.smtp = settings.smtp || {};
-    settings.smtp.password ||= currentSettings.smtp?.password;
+  // Secrets are kept when they are not entered again, unless the user removed the
+  // settings they belong to
+  if (settings.smtp && currentSettings.smtp?.password) {
+    settings.smtp.password ||= currentSettings.smtp.password;
   }
   if (settings.smtp?.oauth && currentSettings.smtp?.oauth) {
     settings.smtp.oauth.clientSecret ||= currentSettings.smtp.oauth.clientSecret;
     settings.smtp.oauth.refreshToken ||= currentSettings.smtp.oauth.refreshToken;
   }
-  if (currentSettings.sms && currentSettings.sms.twilio
-    && currentSettings.sms.twilio.authToken) {
-    settings.sms = settings.sms || {};
-    settings.sms.twilio = settings.sms.twilio || {};
+  if (settings.sms?.twilio && currentSettings.sms?.twilio?.authToken) {
     settings.sms.twilio.authToken ||= currentSettings.sms.twilio.authToken;
   }
   if (currentSettings.telegram && currentSettings.telegram.botToken) {
@@ -153,10 +151,16 @@ const parseUser = (user) => {
   if (!user) {
     return user;
   }
+  const settings = JSON.parse(user.settings);
+  if (settings.smtp && !settings.smtp.host) {
+    // Previous versions kept the password after removing the SMTP settings,
+    // which prevented the system settings from being used
+    delete settings.smtp;
+  }
   return {
     ...user,
     checkinDestinations: JSON.parse(user.checkinDestinations),
-    settings: JSON.parse(user.settings),
+    settings,
   };
 }
 

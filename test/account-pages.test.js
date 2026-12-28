@@ -105,6 +105,13 @@ test('test emails use the system settings when the account has none', async () =
   assert.equal(sent.emails[0].options.host, 'system.example.com');
 });
 
+test('the system settings are used again after removing the SMTP settings', async () => {
+  await client.post('/account/settings', settingsForm);
+  await client.post('/account/settings', { ...settingsForm, smtpHost: '', smtpPassword: '' });
+  assert.match((await client.post('/account/sendTestEmail', { testEmailRecipients: 'a@b.com' })).text, /using environment-variable/);
+  assert.equal(sent.emails[0].options.host, 'system.example.com');
+});
+
 test('test messages show the errors', async () => {
   for (const [path, error] of [
     ['sendTestEmail', /Email recipients are needed/], ['sendTestSMSMessage', /Phone numbers are needed/],

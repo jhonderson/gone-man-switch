@@ -75,6 +75,17 @@ test('replaces the stored secrets when they are entered again', async () => {
   assert.deepEqual([updated.smtp.password, updated.sms.twilio.authToken, updated.telegram.botToken], ['new', 'new', 'new']);
 });
 
+test('removes the secrets together with their settings', async () => {
+  await usersService.updateUserSettings(id, structuredClone(settings));
+  await usersService.updateUserSettings(id, {});
+  assert.deepEqual((await usersService.getUser(id)).settings, { telegram: settings.telegram });
+});
+
+test('ignores the SMTP password left by previous versions', async () => {
+  await getDb().run('UPDATE users SET settings = ?', JSON.stringify({ smtp: { password: 'x' } }));
+  assert.deepEqual((await usersService.getUser(id)).settings, {});
+});
+
 test('the default admin is created only when there are no users', async () => {
   await initializeDatabaseData();
   assert.equal((await usersService.getAllUsers()).length, 1);
