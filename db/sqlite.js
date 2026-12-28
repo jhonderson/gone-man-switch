@@ -182,7 +182,6 @@ async function createTables() {
               type TEXT,
               channel TEXT,
               recipients TEXT,
-              subject TEXT,
               status TEXT,
               error TEXT,
               last_checkin_at TEXT,

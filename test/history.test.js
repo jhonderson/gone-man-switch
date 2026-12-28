@@ -40,21 +40,24 @@ const deliverEverything = async () => {
   await sendMessages();
 };
 
-test('records check-ins and messages without their content', async () => {
+test('records check-ins and messages without their content, subject and recipients', async () => {
   await deliverEverything();
   const history = await historyService.getHistoryByUserId(userId);
   assert.equal(history.length, 4);
   const find = (type, channel) => history.find((entry) => entry.type == type && entry.channel == channel);
 
   assert.equal(find('checkin', 'email').status, 'sent');
-  assert.equal(find('checkin', 'email').recipients, 'me@x.com');
+  assert.equal(find('checkin', 'email').recipients, 'm•••@x.com');
   assert.equal(find('message', 'email').status, 'sent');
-  assert.equal(find('message', 'email').subject, 'subj');
+  assert.equal(find('message', 'email').recipients, '•••@x.com');
   assert.equal(find('message', 'email').lastCheckinAt, tenDaysAgo);
   assert.equal(find('message', 'webhook').recipients, 'example.com');
   assert.equal(find('message', 'sms').status, 'failed');
   assert.match(find('message', 'sms').error, /SMS settings are missing/);
-  assert.ok(!JSON.stringify(await getDb().all('SELECT * FROM delivery_history')).includes('top secret'));
+  const stored = JSON.stringify(await getDb().all('SELECT * FROM delivery_history'));
+  for (const value of ['top secret', 'subj', 'me@x.com', 'x@x.com', 'token=x']) {
+    assert.ok(!stored.includes(value), value);
+  }
 });
 
 test('is cleared by its user, or when the user is deleted', async () => {
@@ -66,6 +69,21 @@ test('is cleared by its user, or when the user is deleted', async () => {
   await deliverEverything();
   await usersService.deleteUser(userId);
   assert.equal((await getDb().all('SELECT * FROM delivery_history')).length, 0);
+});
+
+test('hides the recipients, also in the errors', async () => {
+  const record = async (destination, message) => {
+    await historyService.clearHistoryByUserId(userId);
+    await historyService.recordDelivery({ userId, type: 'message', channel: 'x', destination, error: new Error(message) });
+    const [{ recipients, error }] = await historyService.getHistoryByUserId(userId);
+    return [recipients, error];
+  };
+  assert.deepEqual(await record({ recipients: 'sister@example.com, brother@example.com' }, '550 5.1.1 <Sister@example.com>: unknown (brother@example.com)'),
+    ['s•••@example.com, b•••@example.com', '550 5.1.1 <S•••@example.com>: unknown (b•••@example.com)']);
+  assert.deepEqual(await record({ phoneNumbers: '+12846663222,+1 (575) 867-8418' }, "The 'To' number +12846663222 is not valid, 15758678418 neither"),
+    ['•••222, •••418', "The 'To' number •••222 is not valid, •••418 neither"]);
+  assert.deepEqual(await record({ chatIds: '-1155263894, 40, @mychannel' }, '-1155263894: status 400; 40: status 400; @mychannel: status 400'),
+    ['•••894, •••, •••nel', '•••894: status 400; •••: status 400; •••nel: status 400']);
 });
 
 test('a history failure does not affect deliveries', async () => {

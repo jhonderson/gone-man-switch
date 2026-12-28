@@ -163,7 +163,7 @@ By default, the message content is stored as plain text in the system's database
 
 ### History Module
 
-The history shows the messages and check-in notifications the system tried to deliver: date, channel, recipients, email subject, result, and when your last check-in was. The content of the messages is never stored in the history, and you can clear it at any time.
+The history shows the messages and check-in notifications the system tried to deliver: date, channel, recipients, result, and when your last check-in was. The content and subject of the messages are never stored in the history, the recipients are partially hidden (i.e `s•••@example.com`), and you can clear it at any time.
 
 ### Account Module
 

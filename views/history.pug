@@ -6,7 +6,7 @@ mixin date(value)
 
 block content
   h1.h2 History
-  p Messages and check-in notifications the system tried to deliver. The content of the messages is not stored here. Times are in UTC.
+  p Messages and check-in notifications the system tried to deliver. The content and subject of the messages are not stored here, and the recipients are partially hidden. Times are in UTC.
 
   if history.length
     div.table-responsive
@@ -31,11 +31,7 @@ block content
                   small.text-muted= entry.error
               td= entry.type == 'checkin' ? 'Check-in' : 'Message'
               td= entry.channel
-              td
-                = entry.recipients
-                if entry.subject
-                  br
-                  small.text-muted= entry.subject
+              td= entry.recipients
               td
                 +date(entry.lastCheckinAt)
 
