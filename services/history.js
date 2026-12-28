@@ -14,6 +14,9 @@ const HistoryStatus = {
 const maxEntriesToShow = 200;
 
 const mask = '•••';
+// Longer errors are cut. It is done before looking for recipients too, since that is slow in huge texts
+const maxErrorLength = 500;
+const maxErrorLengthToMask = 2000;
 
 /**
  * "sister@example.com" -> "s•••@example.com", "+12846663222" -> "•••222"
@@ -22,29 +25,35 @@ const maskRecipient = (recipient) => {
   const separatorIndex = recipient.lastIndexOf('@');
   // Telegram channels (i.e "@channel") start with an "@"
   if (separatorIndex > 0) {
-    return (separatorIndex > 1 ? recipient[0] : '') + mask + recipient.slice(separatorIndex);
+    const [firstCharacter, ...others] = recipient.slice(0, separatorIndex);
+    return (others.length ? firstCharacter : '') + mask + recipient.slice(separatorIndex);
   }
   return mask + (recipient.length > 6 ? recipient.slice(-3) : '');
 }
 
 const parseRecipients = ({ recipients, phoneNumbers, chatIds }) => {
-  return (recipients || phoneNumbers || chatIds || '').split(',').map(recipient => recipient.trim()).filter(Boolean);
+  return String(recipients || phoneNumbers || chatIds || '').split(',').map(recipient => recipient.trim()).filter(Boolean);
+}
+
+const buildRecipientPattern = (recipient) => {
+  if (/^[+-]?\d[\d\s().-]*$/.test(recipient)) {
+    // Phone numbers may be written differently, i.e "+1 284-666-3222" and "+12846663222"
+    return `(?<!\\w)[+-]?${recipient.replace(/\D/g, '').split('').join('[\\s().-]*')}(?!\\w)`;
+  }
+  return recipient.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
  * Error messages may include the recipients, i.e "550 <sister@example.com> not found"
  */
 const maskError = (error, recipients) => {
-  let maskedError = error.replace(/[^\s<>()[\]"',:;]+@[^\s<>()[\]"',:;]+/g, maskRecipient);
-  for (const recipient of recipients.filter(recipient => recipient.lastIndexOf('@') < 1)) {
-    // Phone numbers may be written differently, i.e "+1 284-666-3222" and "+12846663222"
-    const isNumber = /^[+-]?[\d\s().-]+$/.test(recipient);
-    const pattern = isNumber ? recipient.replace(/\D/g, '').split('').join('[\\s().-]*') : recipient.replace(/[^\w\s]/g, '\\$&');
-    if (pattern) {
-      maskedError = maskedError.replace(new RegExp(`(?<!\\w)[+-]?${pattern}(?!\\w)`, 'gi'), maskRecipient(recipient));
-    }
+  let maskedError = String(error?.message ?? error).slice(0, maxErrorLengthToMask);
+  for (const recipient of recipients) {
+    maskedError = maskedError.replace(new RegExp(buildRecipientPattern(recipient), 'gi'), () => maskRecipient(recipient));
   }
-  return maskedError;
+  return maskedError
+    .replace(/[^\s<>()[\]"',:;•]+@[^\s<>()[\]"',:;]+/g, maskRecipient)
+    .slice(0, maxErrorLength);
 }
 
 /**
@@ -68,7 +77,7 @@ const recordDelivery = async ({ userId, type, channel, destination, error }) => 
         // Only the host, since webhook URLs may contain secrets
         || (destination.url && new URL(destination.url).host),
       ':status': error ? HistoryStatus.failed : HistoryStatus.sent,
-      ':error': error && maskError(error.message, recipients),
+      ':error': error && maskError(error, recipients),
       ':created_at': new Date().toISOString(),
     });
   } catch (err) {

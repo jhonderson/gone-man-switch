@@ -78,12 +78,32 @@ test('hides the recipients, also in the errors', async () => {
     const [{ recipients, error }] = await historyService.getHistoryByUserId(userId);
     return [recipients, error];
   };
-  assert.deepEqual(await record({ recipients: 'sister@example.com, brother@example.com' }, '550 5.1.1 <Sister@example.com>: unknown (brother@example.com)'),
-    ['s•••@example.com, b•••@example.com', '550 5.1.1 <S•••@example.com>: unknown (b•••@example.com)']);
+  assert.deepEqual(await record({ recipients: 'sister@example.com, brother@example.com' }, '550 5.1.1 <Sister@example.com>: unknown (brother@example.com, me@example.com)'),
+    ['s•••@example.com, b•••@example.com', '550 5.1.1 <s•••@example.com>: unknown (b•••@example.com, m•••@example.com)']);
   assert.deepEqual(await record({ phoneNumbers: '+12846663222,+1 (575) 867-8418' }, "The 'To' number +12846663222 is not valid, 15758678418 neither"),
     ['•••222, •••418', "The 'To' number •••222 is not valid, •••418 neither"]);
   assert.deepEqual(await record({ chatIds: '-1155263894, 40, @mychannel' }, '-1155263894: status 400; 40: status 400; @mychannel: status 400'),
     ['•••894, •••, •••nel', '•••894: status 400; •••: status 400; •••nel: status 400']);
+});
+
+test('unexpected recipients and errors are recorded too', async () => {
+  const record = async (destination, error) => {
+    await historyService.clearHistoryByUserId(userId);
+    await historyService.recordDelivery({ userId, type: 'message', channel: 'x', destination, error });
+    const history = await historyService.getHistoryByUserId(userId);
+    assert.equal(history.length, 1);
+    return [history[0].recipients, history[0].error];
+  };
+  assert.deepEqual(await record({ recipients: '"john doe"@x.com, 🎉ñ@x.com' }, new Error('no "john doe"@x.com nor 🎉ñ@x.com')),
+    ['"•••@x.com, 🎉•••@x.com', 'no "•••@x.com nor 🎉•••@x.com']);
+  assert.deepEqual(await record({ chatIds: "@abcd$&x, a+b(c[d*\\, (((, $', @" }, new Error("@abcd$&x a+b(c[d*\\ ((( $'")),
+    ['•••$&x, •••d*\\, •••, •••, •••', '•••$&x •••d*\\ ••• •••']);
+  assert.deepEqual(await record({ recipients: ['a@b.com', 'cd@e.com'] }, 'plain text cd@e.com'), ['•••@b.com, c•••@e.com', 'plain text c•••@e.com']);
+  assert.deepEqual(await record({ phoneNumbers: 12846663222 }, {}), ['•••222', '[object Object]']);
+  assert.deepEqual(await record({ chatIds: ' , ' }, new Error('')), [null, '']);
+  const start = Date.now();
+  assert.equal((await record({ recipients: 'a@b.com' }, new Error('x'.repeat(1000 * 1000))))[1].length, 500);
+  assert.ok(Date.now() - start < 1000, 'huge errors do not block the application');
 });
 
 test('a history failure does not affect deliveries', async () => {
