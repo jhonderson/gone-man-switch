@@ -5,6 +5,14 @@ const emailsService = require('./delivery/emails');
 const smsService = require('./delivery/sms');
 const systemSettings = require('../services/system').getSystemSettings();
 
+const UserStatus = {
+  active: 'ACTIVE',
+  // Created by the user itself, it can't log in until an administrator approves it
+  pending: 'PENDING',
+};
+
+const hashPassword = (password) => bcrypt.hashSync(password, 10);
+
 const createUser = async ({username, password, passwordConfirmation, role}) => {
   if (password != passwordConfirmation) {
     throw new Error("Password and password confirmation don't match");
@@ -12,17 +20,33 @@ const createUser = async ({username, password, passwordConfirmation, role}) => {
   if (await isUsernameInUse(username)) {
     throw new Error("Wanted username is not available");
   }
-  const passwordHash = bcrypt.hashSync(password, 10);
-  await getDb().run(`INSERT INTO users(id, username, password_hash, role, created_at, last_checkin_at, checkin_destinations, settings)
-                      VALUES (:id, :username, :password_hash, :role, :created_at, :last_checkin_at, :checkin_destinations, :settings)`, {
+  await insertUser({ username, passwordHash: hashPassword(password), role });
+}
+
+const createPendingUser = async ({ username, email, passwordHash }) => {
+  await insertUser({
+    username,
+    passwordHash,
+    role: 'USER',
+    checkinDestinations: { email: { recipients: email } },
+    recoveryEmail: email,
+    status: UserStatus.pending,
+  });
+}
+
+const insertUser = async ({ username, passwordHash, role, checkinDestinations = {}, recoveryEmail = null, status = UserStatus.active }) => {
+  await getDb().run(`INSERT INTO users(id, username, password_hash, role, created_at, last_checkin_at, checkin_destinations, settings, recovery_email_address, status)
+                      VALUES (:id, :username, :password_hash, :role, :created_at, :last_checkin_at, :checkin_destinations, :settings, :recovery_email_address, :status)`, {
     ':id': require('crypto').randomUUID(),
     ':username': username,
     ':password_hash': passwordHash,
     ':role': role,
     ':created_at': new Date().toISOString(),
     ':last_checkin_at': new Date().toISOString(),
-    ':checkin_destinations': '{}',
+    ':checkin_destinations': JSON.stringify(checkinDestinations),
     ':settings': '{}',
+    ':recovery_email_address': recoveryEmail,
+    ':status': status,
   });
 }
 
@@ -55,7 +79,7 @@ const updateUser = async ({id, username, currentPassword, newPassword, passwordC
   }
   const passwordHashField = {};
   if (newPassword) {
-    passwordHashField[':password_hash'] = bcrypt.hashSync(newPassword, 10);
+    passwordHashField[':password_hash'] = hashPassword(newPassword);
   }
   await getDb().run(`UPDATE users SET username = :username,
                       ${newPassword ? "password_hash = :password_hash, " : ""}
@@ -77,7 +101,7 @@ const requireCurrentPassword = async (id, currentPassword) => {
 }
 
 const updateUserPassword = async (id, newPassword) => {
-  await getDb().run("UPDATE users SET password_hash = ? WHERE id = ?", bcrypt.hashSync(newPassword, 10), id);
+  await getDb().run("UPDATE users SET password_hash = ? WHERE id = ?", hashPassword(newPassword), id);
 }
 
 const updateUserRecoveryEmail = async (id, recoveryEmail) => {
@@ -95,16 +119,30 @@ const updateUserCheckinFailure = async (id, hasFailed) => {
   await getDb().run("UPDATE users SET checkin_failed_at = ? WHERE id = ?", hasFailed ? new Date().toISOString() : null, id);
 }
 
+/**
+ * Returns whether the user was waiting for approval
+ */
+const approveUser = async (id) => {
+  const { changes } = await getDb().run("UPDATE users SET status = ? WHERE id = ? AND status = ?",
+    UserStatus.active, id, UserStatus.pending);
+  return changes > 0;
+}
+
+const countPendingUsers = async () => {
+  const { count } = await getDb().get("SELECT count(*) AS count FROM users WHERE status = ?", UserStatus.pending);
+  return count;
+}
+
 const deleteUser = async (id) => {
   await getDb().run('DELETE FROM users WHERE id = ?', id);
 }
 
 const getAllUsers = async () => {
-  return getDb().all("SELECT id, username, role, created_at AS createdAt FROM users");
+  return getDb().all("SELECT id, username, role, created_at AS createdAt, recovery_email_address AS recoveryEmail, status FROM users");
 }
 
 const getUserByUsernameAndPassword = async (username, password) => {
-  const user = await getDb().get("SELECT id, username, password_hash as passwordHash, role, created_at AS createdAt, last_checkin_at AS lastCheckinAt FROM users WHERE username = ?", username);
+  const user = await getDb().get("SELECT id, username, password_hash as passwordHash, role, status, created_at AS createdAt, last_checkin_at AS lastCheckinAt FROM users WHERE username = ?", username);
   if (user && bcrypt.compareSync(password, user.passwordHash)) {
     const {passwordHash: _, ...userWithoutPassword } = user;
     return userWithoutPassword;
@@ -174,6 +212,11 @@ const isUsernameInUse = async (username) => {
   return !!(await getDb().get("SELECT id FROM users WHERE username = ?", username));
 }
 
+const isSimilarUsernameInUse = async (username) => {
+  const normalize = (name) => name.normalize('NFKC').toLowerCase();
+  return (await getAllUsers()).some(user => normalize(user.username) == normalize(username));
+}
+
 const parseUser = (user) => {
   if (!user) {
     return user;
@@ -192,7 +235,13 @@ const parseUser = (user) => {
 }
 
 module.exports = {
+  UserStatus,
+  hashPassword,
   createUser,
+  createPendingUser,
+  approveUser,
+  countPendingUsers,
+  isSimilarUsernameInUse,
   getUser,
   updateUser,
   requireCurrentPassword,

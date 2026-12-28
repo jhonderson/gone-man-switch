@@ -22,6 +22,7 @@ async function runMigrations() {
   await addSupportForMultipleDeliveryDestinations();
   await addSupportForCheckinReminders();
   await addSupportForRecoveryEmails();
+  await addSupportForSelfRegistration();
 }
 
 /**
@@ -159,6 +160,18 @@ async function addSupportForRecoveryEmails() {
   }
 }
 
+/**
+ * Adds the status of the users, and the information of the ones who haven't confirmed their email
+ */
+async function addSupportForSelfRegistration() {
+  if (await doesTableExist('users') && !await doesTableContainColumn('users', 'status', 'TEXT')) {
+    await db.run("ALTER TABLE users ADD COLUMN status TEXT DEFAULT 'ACTIVE'");
+  }
+  if (await doesTableExist('account_tokens') && !await doesTableContainColumn('account_tokens', 'data', 'TEXT')) {
+    await db.run('ALTER TABLE account_tokens ADD COLUMN data TEXT');
+  }
+}
+
 async function createTables() {
   await db.run(
     `PRAGMA foreign_keys = ON`);
@@ -173,7 +186,8 @@ async function createTables() {
               checkin_destinations TEXT,
               settings TEXT,
               checkin_failed_at TEXT,
-              recovery_email_address TEXT
+              recovery_email_address TEXT,
+              status TEXT DEFAULT 'ACTIVE'
           )`);
   await db.run(
     `CREATE TABLE IF NOT EXISTS messages (
@@ -225,6 +239,7 @@ async function createTables() {
               type TEXT,
               user_id TEXT,
               recipient TEXT,
+              data TEXT,
               created_at TEXT,
               expires_at TEXT,
               FOREIGN KEY (user_id) 

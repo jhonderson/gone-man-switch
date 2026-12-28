@@ -20,9 +20,17 @@ block content
           tbody
             each user in users
               tr
-                td #{user.username}
+                td
+                  | #{user.username}
+                  if user.status == 'PENDING'
+                    br
+                    small.text-muted Waiting for approval (#{user.recoveryEmail})
                 td #{user.role}
                 td
+                  if user.status == 'PENDING'
+                    form.d-inline(method='post', action='/users/' + user.id + '/approve')
+                      button.btn.btn-sm.btn-secondary(type='submit') Approve
+                    | !{' | '}
                   a.text-muted(href='/users/' + user.id + '/edit') Edit
                   | !{' | '}
                   a.text-muted(href='/users/' + user.id + '/delete') Delete

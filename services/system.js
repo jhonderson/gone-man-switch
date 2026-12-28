@@ -38,7 +38,22 @@ const getSystemSettings = () => {
         reminderBodyFormat: "Hello,\n\nYou haven't responded to your check-in notification yet, and your next message will be delivered in %s.\n\nIf you are still available, please confirm it using the following link: %s\n\nThanks,\nGone Man's Switch",
       }
     },
+    registration: {
+      enabled: process.env.SELF_REGISTRATION_ENABLED == 'true',
+    },
     accountEmails: {
+      confirmRegistration: {
+        subject: "Gone Man's Switch - Confirm Your Email",
+        bodyFormat: "Hello,\n\nSomeone used this email to create an account. If it was you, please use the following link to confirm it: %s\n\nThe link can be used for one hour. If it wasn't you, you can ignore this email.\n\nThanks,\nGone Man's Switch",
+      },
+      approvalNeeded: {
+        subject: "Gone Man's Switch - New Account Waiting for Approval",
+        bodyFormat: "Hello,\n\nSomeone created an account and needs your approval to use it:\n\n - Username: %s\n - Email: %s\n\nYou can approve or delete it here: %s\n\nThanks,\nGone Man's Switch",
+      },
+      approved: {
+        subject: "Gone Man's Switch - Your Account Is Ready",
+        bodyFormat: "Hello,\n\nYour account \"%s\" was approved. You can log in here: %s\n\nThanks,\nGone Man's Switch",
+      },
       confirmRecoveryEmail: {
         subject: "Gone Man's Switch - Confirm Your Recovery Email",
         bodyFormat: "Hello,\n\nPlease use the following link to confirm that you want to use this email to recover your account: %s\n\nThe link can be used for one hour. If you didn't request this you can ignore this email.\n\nThanks,\nGone Man's Switch",

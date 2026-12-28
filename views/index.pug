@@ -9,6 +9,11 @@ block content
 
   +showCheckinWarning(checkinWarning)
 
+  if pendingUsers
+    div.alert.alert-secondary
+      | New accounts waiting for your approval: #{pendingUsers}.
+      a.p-2.text-muted(href='/users') Review them
+
   div.row
     div.col-md-3
       a.btn.btn-md.btn-block.btn-secondary(role='button', href='/messages/new') New Message

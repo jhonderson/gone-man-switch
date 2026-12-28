@@ -85,6 +85,7 @@ Additional environment variables you can configure:
 - `DEFAULT_ADMIN_USER_PASSWORD`: Password of the default user/account created by the system the first time it starts. Default value is `password`
 - `COOKIE_SESSION_MAX_AGE_DAYS`: Maximum number of days the session will last. Default value is 2 days
 - `WEBHOOK_ALLOWED_HOSTS`: Comma-separated list of host names that webhooks can call, i.e `example.com, 192.168.1.10`. By default any host is allowed, so consider configuring it if you share your instance with people who shouldn't be able to reach your local network
+- `SELF_REGISTRATION_ENABLED`: Set it to `true` to let people create their own account. See [_Self Registration_](#self-registration). Default value is `false`
 - `SQLITE_DB_PATH`: SQLite database path
 - `CHECKIN_NOTIFICATIONS_JOB_CRON`: [Cron schedule expression](https://croner.56k.guru/usage/pattern/) for the job that sends check-in notifications. It runs daily at 5:00 pm UTC by default (`0 17 * * *`)
 - `MESSAGES_JOB_CRON`: [Cron schedule expression](https://croner.56k.guru/usage/pattern/) for the job that delivers messages. It runs daily at 6:00 pm UTC by default (`0 18 * * *`)
@@ -298,6 +299,17 @@ Using the users module you create, edit and delete users. New users can login an
 - `USER`: They can create and manage messages, and update their account.
 
 If a user forgets their password, they can use the link _Forgot your password?_ in the login page, as long as SMTP is configured at the system level and their account has a [recovery email](#account-module). Otherwise, an `ADMIN` can set a new one in _Users > Edit_. Share it with the user and ask them to change it in their account.
+
+#### Self Registration
+
+By default only administrators can create users. Set the environment variable `SELF_REGISTRATION_ENABLED=true` to show the link _Create an account_ in the login page. It requires SMTP to be configured at the system level, otherwise it's ignored.
+
+1. The person chooses a username and password, and confirms their email by opening the link sent to it. That email will also be their first check-in destination and their recovery email
+2. Administrators receive an email if they have a recovery email, and see the new account in the home page. They approve it, or delete it, in _Users_
+3. The person receives an email, and can log in from then on
+
+> [!WARNING]
+> Users can send emails through your SMTP server and make your server call any URL, so only approve people you trust, and use `WEBHOOK_ALLOWED_HOSTS` to protect your local network.
 
 ## Say Thanks
 

@@ -1,6 +1,7 @@
 process.env.SMTP_HOST = 'smtp.example.com';
 process.env.SMTP_PORT = '25';
 process.env.SMTP_FROM = 'system@example.com';
+process.env.SELF_REGISTRATION_ENABLED = 'true';
 const { createUser, startApp } = require('./helpers');
 
 const { test } = require('node:test');
@@ -9,7 +10,8 @@ const usersService = require('../services/users');
 
 const publicRoutes = ['GET /account/login', 'POST /account/login', 'GET /messages/decrypt', 'GET /messages/decrypt/x', 'POST /messages/decrypt', 'GET /checkin/x',
   'GET /account/forgotPassword', 'POST /account/forgotPassword', 'GET /account/resetPassword/x', 'POST /account/resetPassword/x',
-  'GET /account/recoveryEmail/confirm/x', 'POST /account/recoveryEmail/confirm/x'];
+  'GET /account/recoveryEmail/confirm/x', 'POST /account/recoveryEmail/confirm/x',
+  'GET /account/register', 'POST /account/register', 'GET /account/register/confirm/x', 'POST /account/register/confirm/x'];
 const adminPrefixes = ['/users', '/system'];
 
 // Taken from the routers, so routes added in the future are tested too

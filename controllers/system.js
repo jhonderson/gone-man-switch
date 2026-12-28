@@ -20,6 +20,9 @@ function sanitizeSystemSettings() {
       username: settings.smtp.username,
       authMechanism: settings.smtp.authMechanism,
     },
+    registration: {
+      enabled: settings.registration.enabled,
+    },
     sqlite: {
       path: settings.sqlite.path
     },

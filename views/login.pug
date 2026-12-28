@@ -22,6 +22,10 @@ block content
 
       +showErrors(errors)
 
+      if isRegistrationEnabled
+        p.mt-3
+          a.text-muted(href='/account/register') Create an account
+
       if isForgotPasswordEnabled
         p.mt-3
           a.text-muted(href='/account/forgotPassword') Forgot your password?

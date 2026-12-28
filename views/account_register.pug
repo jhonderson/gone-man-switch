@@ -1,0 +1,36 @@
+extends layout
+
+include mixins/_errors
+
+block content
+  form.login-form.text-center.form-vertical(method='post')
+    fieldset
+
+      h1.h2.mb-3.font-weight-normal Create Account
+      if message
+        div.alert.alert-secondary= message
+      else
+        p.text-muted An administrator will review your account before you can use it.
+        div.form-group
+          label.sr-only(for='username') Username
+          input.form-control(name='username', id='username', placeholder='Username', maxlength='50', value=username, required, autofocus)
+
+        div.form-group
+          label.sr-only(for='email') Email
+          input.form-control(name='email', id='email', placeholder='Email', type='email', value=email, required)
+          small.text-muted You'll receive your check-in notifications here
+
+        div.form-group
+          label.sr-only(for='password') Password
+          input.form-control(name='password', id='password', placeholder='Password', type='password', autocomplete='new-password', required)
+
+        div.form-group
+          label.sr-only(for='passwordConfirmation') Confirm Password
+          input.form-control(name='passwordConfirmation', id='passwordConfirmation', placeholder='Confirm Password', type='password', autocomplete='new-password', required)
+
+        div.form-actions
+          button.btn.btn-md.btn-block.btn-secondary(type='submit') Create Account
+
+        +showErrors(errors)
+      p.mt-3
+        a.text-muted(href='/account/login') Back to login

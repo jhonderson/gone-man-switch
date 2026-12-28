@@ -14,6 +14,7 @@ const systemSettings = require('./system').getSystemSettings();
 const TokenType = {
   recoveryEmail: 'recoveryEmail',
   passwordReset: 'passwordReset',
+  registration: 'registration',
 };
 
 const tokenDurationMs = 60 * 60 * 1000;
@@ -26,35 +27,46 @@ const areAccountEmailsEnabled = () => isSMTPConfigured(systemSettings.smtp);
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 /**
- * Returns undefined if a link of the same type was sent to the recipient recently
+ * Returns undefined if a link of the same type was sent to the recipient recently, or
+ * if there are too many of that type
  */
-const createToken = async ({ type, userId, recipient }) => {
+const createToken = async ({ type, userId, recipient, data }, maxTokens = Infinity) => {
   const token = crypto.randomBytes(32).toString('hex');
   const now = Date.now();
   const toDate = (time) => new Date(time).toISOString();
   await getDb().run('DELETE FROM account_tokens WHERE expires_at <= ?', toDate(now));
   const { changes } = await getDb().run(`
-    INSERT INTO account_tokens(token_hash, type, user_id, recipient, created_at, expires_at)
-    SELECT :token_hash, :type, :user_id, :recipient, :created_at, :expires_at
+    INSERT INTO account_tokens(token_hash, type, user_id, recipient, data, created_at, expires_at)
+    SELECT :token_hash, :type, :user_id, :recipient, :data, :created_at, :expires_at
     WHERE NOT EXISTS (
       SELECT 1 FROM account_tokens
-      WHERE type = :type AND lower(recipient) = lower(:recipient) AND created_at > :min_created_at)`, {
+      WHERE type = :type AND lower(recipient) = lower(:recipient) AND created_at > :min_created_at)
+      AND (SELECT count(*) FROM account_tokens WHERE type = :type) < :max_tokens`, {
     ':token_hash': hashToken(token),
     ':type': type,
     ':user_id': userId,
     ':recipient': recipient,
+    ':data': data && JSON.stringify(data),
     ':created_at': toDate(now),
     ':expires_at': toDate(now + tokenDurationMs),
     ':min_created_at': toDate(now - minTimeBetweenEmailsMs),
+    ':max_tokens': maxTokens,
   });
   return changes ? token : undefined;
 }
 
 const getToken = async (type, token) => {
-  return getDb().get(`
-    SELECT user_id AS userId, recipient
+  const row = await getDb().get(`
+    SELECT user_id AS userId, recipient, data
     FROM account_tokens
     WHERE token_hash = ? AND type = ? AND expires_at > ?`, hashToken(token), type, new Date().toISOString());
+  return row && { ...row, data: JSON.parse(row.data || '{}') };
+}
+
+const countTokens = async (type) => {
+  const { count } = await getDb().get('SELECT count(*) AS count FROM account_tokens WHERE type = ? AND expires_at > ?',
+    type, new Date().toISOString());
+  return count;
 }
 
 /**
@@ -73,13 +85,17 @@ const deleteTokens = async (type, userId) => {
   await getDb().run('DELETE FROM account_tokens WHERE type = ? AND user_id = ?', type, userId);
 }
 
+const sendAccountEmail = async (recipient, { subject, bodyFormat }, ...values) => {
+  await deliveryService.sendMessageByEmail(systemSettings.smtp, { recipients: recipient, subject },
+    util.format(bodyFormat, ...values));
+}
+
 /**
  * Sends an email with a link that includes a token
  */
-const sendLink = async (token, { type, recipient }, { subject, bodyFormat }, path, ...values) => {
+const sendLink = async (token, { type, recipient }, email, path, ...values) => {
   try {
-    await deliveryService.sendMessageByEmail(systemSettings.smtp, { recipients: recipient, subject },
-      util.format(bodyFormat, ...values, `${systemSettings.checkin.serverUrl}${path}${token}`));
+    await sendAccountEmail(recipient, email, ...values, `${systemSettings.checkin.serverUrl}${path}${token}`);
   } catch (err) {
     // Another one can be requested without waiting
     await consumeToken(type, token);
@@ -161,6 +177,13 @@ const resetPassword = async (token, newPassword, passwordConfirmation) => {
 }
 
 module.exports = {
+  TokenType,
+  createToken,
+  consumeToken,
+  countTokens,
+  sendAccountEmail,
+  sendLink,
+  isEmailValid,
   areAccountEmailsEnabled,
   requestRecoveryEmail,
   confirmRecoveryEmail,

@@ -1,5 +1,6 @@
 const asyncHandler = require("express-async-handler");
 const usersService = require('../services/users');
+const registrationService = require('../services/registration');
 const { body, validationResult } = require('express-validator');
 
 exports.listUsers = asyncHandler(async (req, res, next) => {
@@ -66,6 +67,11 @@ exports.updateUser = asyncHandler(async (req, res, next) => {
       errors: [err.message]
     });
   }
+});
+
+exports.approveUser = asyncHandler(async (req, res, next) => {
+  await registrationService.approveUser(req.params.userId);
+  res.redirect('/users');
 });
 
 exports.deleteUser = asyncHandler(async (req, res, next) => {

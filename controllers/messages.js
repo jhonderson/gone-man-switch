@@ -9,7 +9,8 @@ exports.listMessages = asyncHandler(async (req, res, next) => {
   const messages = await messagesService.getMessagesByUserId(req.session.userId);
   // Without messages there is nothing to check in for
   const checkinWarning = messages.length ? await getCheckinWarning(req.session.userId) : undefined;
-  res.render('index', { messages, checkinWarning });
+  const pendingUsers = req.session.role == 'ADMIN' ? await usersService.countPendingUsers() : 0;
+  res.render('index', { messages, checkinWarning, pendingUsers });
 });
 
 exports.newMessage = asyncHandler(async (req, res, next) => {

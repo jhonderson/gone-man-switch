@@ -3,12 +3,18 @@ const usersService = require('../services/users');
 const logger = require('../logger');
 const deliveryService = require('../services/delivery/delivery');
 const accountEmailsService = require('../services/account-emails');
+const registrationService = require('../services/registration');
 
 const systemSettings = require('../services/system').getSystemSettings();
 const { body, validationResult } = require('express-validator');
 
 const renderLogin = (res, options) => {
-  res.render('login', { title: 'Login', isForgotPasswordEnabled: accountEmailsService.areAccountEmailsEnabled(), ...options });
+  res.render('login', {
+    title: 'Login',
+    isForgotPasswordEnabled: accountEmailsService.areAccountEmailsEnabled(),
+    isRegistrationEnabled: registrationService.isRegistrationEnabled(),
+    ...options
+  });
 }
 
 exports.startLogin = asyncHandler(async (req, res, next) => {
@@ -22,7 +28,9 @@ exports.login = asyncHandler(async (req, res, next) => {
     return;
   }
   const user = await usersService.getUserByUsernameAndPassword(req.body.username, req.body.password);
-  if (user) {
+  if (user?.status == usersService.UserStatus.pending) {
+    renderLogin(res, { username: req.body.username, errors: ['Your account is waiting for the approval of an administrator'] });
+  } else if (user) {
     req.session.loggedin = true;
     req.session.userId = user.id;
     req.session.username = user.username;
@@ -158,6 +166,52 @@ exports.resetPassword = asyncHandler(async (req, res, next) => {
     }
   } catch (err) {
     res.render('account_reset_password', { title: 'New Password', errors: [err.message] });
+  }
+});
+
+exports.requireRegistration = (req, res, next) => {
+  if (registrationService.isRegistrationEnabled()) {
+    next();
+  } else {
+    res.status(404).render('error', { title: 'Not available', message: 'Accounts are created by the administrators' });
+  }
+}
+
+exports.startRegistration = asyncHandler(async (req, res, next) => {
+  res.render('account_register', { title: 'Create Account' });
+});
+
+exports.register = asyncHandler(async (req, res, next) => {
+  const { username, password, passwordConfirmation } = req.body;
+  const email = (req.body.email || '').trim();
+  const showErrors = (errors) => res.render('account_register', { title: 'Create Account', username, email, errors });
+  const validationResults = validationResult(req);
+  if (!validationResults.isEmpty()) {
+    showErrors(validationResults.errors.map(error => error.msg));
+    return;
+  }
+  try {
+    await registrationService.requestRegistration({ username, email, password, passwordConfirmation });
+    res.render('account_register', { title: 'Create Account', message: `Open the link we sent to ${email} to confirm your email` });
+  } catch (err) {
+    showErrors([err.message]);
+  }
+});
+
+exports.startConfirmingRegistration = asyncHandler(async (req, res, next) => {
+  res.render('account_confirm_email', { title: 'Confirm Email', text: 'Do you want to create an account with this email?' });
+});
+
+exports.confirmRegistration = asyncHandler(async (req, res, next) => {
+  try {
+    if (await registrationService.confirmRegistration(req.params.token)) {
+      res.render('account_register', { title: 'Create Account',
+        message: "Your email is confirmed. We'll let you know by email when an administrator approves your account" });
+    } else {
+      res.render('error', invalidLink);
+    }
+  } catch (err) {
+    res.render('error', { title: 'Create Account', message: `${err.message}. Please create your account again` });
   }
 });
 
@@ -413,4 +467,10 @@ exports.sendTestTelegramMessageInputValidations = [
 
 exports.resetPasswordInputValidations = [
   body('newPassword', "New Password field is mandatory").notEmpty(),
+];
+
+exports.registrationInputValidations = [
+  body('username', "Username must have up to 50 characters: letters, numbers, dots, hyphens, underscores or @").matches(/^[\p{L}\p{N}._@-]{1,50}$/u),
+  body('email', "Email field is mandatory").notEmpty(),
+  body('password', "Password field is mandatory").notEmpty(),
 ];
