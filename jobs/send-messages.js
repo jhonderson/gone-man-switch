@@ -115,7 +115,7 @@ const extractMessageContent = (message) => {
 }
 
 function buildMessageBodyDecryptionUrl(encryptionPayload) {
-  return `${systemSettings.checkin.serverUrl}/messages/decrypt/${encryptionPayload}`
+  return `${systemSettings.checkin.serverUrl}/messages/decrypt#${encryptionPayload}`
 }
 
 function formatLinkUsingHTML(link) {

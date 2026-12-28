@@ -5,7 +5,7 @@ include mixins/_errors
 block content
   h1.h2 Decrypt Message
   hr
-  if encryptionPayload    
+  if !messageContent
     form(method='post', action='/messages/decrypt')
       div.form-group
         input.form-control(name='encryptionPayload', id='encryptionPayload', hidden, value=encryptionPayload)
@@ -16,8 +16,9 @@ block content
       div.row
         div.col-md-3
           button.btn.btn-secondary.btn-block(type='submit') Decrypt Message
+    script(src='/javascripts/messagesDecrypt.js')
 
-  else if messageContent
+  else
     dl.row
       dd.col-sm-12
         pre= messageContent
