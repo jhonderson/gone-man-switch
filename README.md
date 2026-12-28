@@ -113,6 +113,16 @@ node ./bin/www
 
 The system will be up and running in http://localhost:3000
 
+### Tests
+
+```shell
+npm test
+# or, to see which lines are not covered and fail if the coverage is too low
+npm run test:coverage
+```
+
+Nothing is sent to external services: emails, SMS, Telegram messages and webhooks are simulated.
+
 ## Documentation
 
 ### Messages
