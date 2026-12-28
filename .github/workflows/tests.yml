@@ -29,3 +29,33 @@ jobs:
 
       - name: Run tests
         run: npm run test:coverage
+
+  # Merges the PRs of Dependabot when the tests and the Docker build pass, except for major upgrades
+  merge-dependabot:
+
+    needs: test
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      checks: read
+
+    steps:
+      - name: Read what the PR upgrades
+        id: metadata
+        uses: dependabot/fetch-metadata@v3
+
+      - name: Wait for the Docker build and merge
+        if: contains(fromJSON('["version-update:semver-minor", "version-update:semver-patch"]'), steps.metadata.outputs.update-type)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          run=$(gh run list --workflow docker-publish.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId')
+          gh run watch "$run" --exit-status --interval 15 > /dev/null
+          gh pr merge "$PR" --squash --match-head-commit "$SHA"

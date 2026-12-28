@@ -1,4 +1,5 @@
-# Dependabot opens PRs to upgrade the dependencies, nothing is merged automatically.
+# Dependabot upgrades the npm dependencies. Its PRs are merged by tests.yml when everything
+# passes, except for major upgrades, which are only proposed when they fix a vulnerability.
 # The fixes for vulnerabilities don't follow this schedule, they are opened as soon as they
 # are known. They have to be enabled in the repository settings (Dependabot security updates).
 version: 2
@@ -6,33 +7,14 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     # Wait before using a new version, in case it's broken or malicious
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
     groups:
-      # A single PR for the small upgrades, and one PR for each major upgrade
       minor-and-patch:
         applies-to: version-updates
-        update-types: [ minor, patch ]
-      security:
-        applies-to: security-updates
         patterns: [ "*" ]
-
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
-    groups:
-      github-actions:
-        patterns: [ "*" ]
-
-  # Node.js version of the Docker image
-  - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
