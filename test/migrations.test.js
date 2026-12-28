@@ -67,7 +67,7 @@ test('keeps the pending notifications', async () => {
 test('the migrated database has the same columns as a new one', async () => {
   const columns = async (db, table) => (await db.all(`PRAGMA table_info(${table})`)).map(({ name }) => name).sort();
   const expected = {
-    users: ['checkin_destinations', 'checkin_failed_at', 'created_at', 'id', 'last_checkin_at', 'password_hash', 'role', 'settings', 'username'],
+    users: ['checkin_destinations', 'checkin_failed_at', 'created_at', 'id', 'last_checkin_at', 'password_hash', 'recovery_email_address', 'role', 'settings', 'username'],
     messages: ['attachment_content', 'attachment_name', 'checkin_frequency_days', 'checkin_waiting_days', 'content',
       'custom_encryption_pass_hint', 'destinations', 'encryption', 'id', 'user_id'],
     checkin_notifications: ['id', 'reminded_at', 'sent_at', 'user_id'],
@@ -75,4 +75,17 @@ test('the migrated database has the same columns as a new one', async () => {
   for (const [table, names] of Object.entries(expected)) {
     assert.deepEqual(await columns(getDb(), table), names, table);
   }
+});
+
+test('starting again does not change anything', async () => {
+  const dump = async (db) => ({ users: await db.all('SELECT * FROM users'), messages: await db.all('SELECT * FROM messages') });
+  const before = await dump(getDb());
+  const modulePath = require.resolve('../db/sqlite');
+  const original = require.cache[modulePath];
+  delete require.cache[modulePath];
+  const restarted = require('../db/sqlite');
+  require.cache[modulePath] = original;
+  await restarted.initializeDatabase();
+  assert.deepEqual(await dump(restarted.getDb()), before);
+  await restarted.getDb().close();
 });

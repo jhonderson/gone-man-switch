@@ -29,7 +29,8 @@ const createUser = async ({username, password, passwordConfirmation, role}) => {
 const getUser = async (id) => {
   return parseUser(await getDb().get(`
     SELECT id, username, role, created_at AS createdAte, last_checkin_at AS lastCheckinAt,
-    checkin_destinations AS checkinDestinations, settings, checkin_failed_at AS checkinFailedAt
+    checkin_destinations AS checkinDestinations, settings, checkin_failed_at AS checkinFailedAt,
+    recovery_email_address AS recoveryEmail
     FROM users WHERE id = ?`, id));
 }
 
@@ -38,13 +39,13 @@ const getUser = async (id) => {
  * in which case the current password is not required
  */
 const updateUser = async ({id, username, currentPassword, newPassword, passwordConfirmation, role, isPasswordReset = false}) => {
-  const user = await getDb().get("SELECT username, password_hash as passwordHash FROM users WHERE id = ?", id);
+  const user = await getDb().get("SELECT username FROM users WHERE id = ?", id);
   if (newPassword || passwordConfirmation) {
     if (newPassword != passwordConfirmation) {
       throw new Error("New password and password confirmation don't match");
     }
-    if (!isPasswordReset && !bcrypt.compareSync(currentPassword || '', user.passwordHash)) {
-      throw new Error("Invalid current password");
+    if (!isPasswordReset) {
+      await requireCurrentPassword(id, currentPassword);
     }
   }
   if (user.username != username) {
@@ -66,6 +67,21 @@ const updateUser = async ({id, username, currentPassword, newPassword, passwordC
       ':role': role,
       ...passwordHashField,
     });
+}
+
+const requireCurrentPassword = async (id, currentPassword) => {
+  const { passwordHash } = await getDb().get("SELECT password_hash AS passwordHash FROM users WHERE id = ?", id);
+  if (!bcrypt.compareSync(currentPassword || '', passwordHash)) {
+    throw new Error("Invalid current password");
+  }
+}
+
+const updateUserPassword = async (id, newPassword) => {
+  await getDb().run("UPDATE users SET password_hash = ? WHERE id = ?", bcrypt.hashSync(newPassword, 10), id);
+}
+
+const updateUserRecoveryEmail = async (id, recoveryEmail) => {
+  await getDb().run("UPDATE users SET recovery_email_address = ? WHERE id = ?", recoveryEmail, id);
 }
 
 const updateUserLastCheckin = async (id) => {
@@ -94,6 +110,10 @@ const getUserByUsernameAndPassword = async (username, password) => {
     return userWithoutPassword;
   }
   return undefined;
+}
+
+const getUserByUsername = async (username) => {
+  return getDb().get("SELECT id, username, recovery_email_address AS recoveryEmail FROM users WHERE username = ?", username);
 }
 
 const areThereAnyUsers = async () => {
@@ -175,11 +195,15 @@ module.exports = {
   createUser,
   getUser,
   updateUser,
+  requireCurrentPassword,
+  updateUserPassword,
+  updateUserRecoveryEmail,
   updateUserLastCheckin,
   updateUserCheckinFailure,
   deleteUser,
   getAllUsers,
   getUserByUsernameAndPassword,
+  getUserByUsername,
   areThereAnyUsers,
   generateDefaultUserInformation,
   updateUserCheckinDestinations,

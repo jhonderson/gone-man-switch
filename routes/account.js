@@ -8,6 +8,15 @@ router.get("/login", accountController.startLogin);
 router.post("/login", accountController.loginInputValidations, accountController.login);
 router.get("/logout", [authMiddleware.requireLoggedIn], accountController.logout);
 
+router.get("/forgotPassword", [accountController.requireAccountEmails], accountController.startForgotPassword);
+router.post("/forgotPassword", [accountController.requireAccountEmails], accountController.forgotPassword);
+router.get("/resetPassword/:token", [accountController.requireAccountEmails], accountController.startResetPassword);
+router.post("/resetPassword/:token", [accountController.requireAccountEmails,
+  ...accountController.resetPasswordInputValidations], accountController.resetPassword);
+router.post("/recoveryEmail", [authMiddleware.requireLoggedIn, accountController.requireAccountEmails], accountController.updateRecoveryEmail);
+router.get("/recoveryEmail/confirm/:token", [accountController.requireAccountEmails], accountController.startConfirmingRecoveryEmail);
+router.post("/recoveryEmail/confirm/:token", [accountController.requireAccountEmails], accountController.confirmRecoveryEmail);
+
 router.get("/", [authMiddleware.requireLoggedIn], accountController.editAccount);
 router.post("/", [authMiddleware.requireLoggedIn,
   ...accountController.accountInputValidations], accountController.updateAccount);

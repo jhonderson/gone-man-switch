@@ -183,6 +183,7 @@ The history shows the messages and check-in notifications the system tried to de
 
 Using the account module you can:
 - Update your account information (such as username), or change your password
+- Set a recovery email, where you'll receive a link to choose a new password if you forget yours. It's only available when SMTP is configured at the system level, and it's not used until you open the link sent to confirm it. Use an email that only you can access
 - Update your check-in destinations. These are the delivery channels the system will use to send you check-in notifications
 - Update your account level settings: Configuration for SMTP, SMS and Telegram
 - Test your settings by sending test Emails, SMS and telegram messages
@@ -296,7 +297,7 @@ Using the users module you create, edit and delete users. New users can login an
 - `ADMIN`: They can create and manage messages, update their account, and access the modules Users and System, meaning they can manage users, see the system information, and send test emails.
 - `USER`: They can create and manage messages, and update their account.
 
-If a user forgets their password, an `ADMIN` can set a new one in _Users > Edit_. Share it with the user and ask them to change it in their account.
+If a user forgets their password, they can use the link _Forgot your password?_ in the login page, as long as SMTP is configured at the system level and their account has a [recovery email](#account-module). Otherwise, an `ADMIN` can set a new one in _Users > Edit_. Share it with the user and ask them to change it in their account.
 
 ## Say Thanks
 

@@ -38,6 +38,16 @@ const getSystemSettings = () => {
         reminderBodyFormat: "Hello,\n\nYou haven't responded to your check-in notification yet, and your next message will be delivered in %s.\n\nIf you are still available, please confirm it using the following link: %s\n\nThanks,\nGone Man's Switch",
       }
     },
+    accountEmails: {
+      confirmRecoveryEmail: {
+        subject: "Gone Man's Switch - Confirm Your Recovery Email",
+        bodyFormat: "Hello,\n\nPlease use the following link to confirm that you want to use this email to recover your account: %s\n\nThe link can be used for one hour. If you didn't request this you can ignore this email.\n\nThanks,\nGone Man's Switch",
+      },
+      passwordReset: {
+        subject: "Gone Man's Switch - Choose a New Password",
+        bodyFormat: "Hello,\n\nSomeone asked to change the password of your account \"%s\". If it was you, please use the following link to choose a new one: %s\n\nThe link can be used once, for one hour. If you didn't request this you can ignore this email, your password has not changed.\n\nThanks,\nGone Man's Switch",
+      },
+    },
     message: {
       maxAttachmentSizeInMB: 20,
       encryptionPassword: process.env.MESSAGE_ENCRYPTION_PASSWORD,

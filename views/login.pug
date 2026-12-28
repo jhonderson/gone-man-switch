@@ -3,10 +3,12 @@ extends layout
 include mixins/_errors
 
 block content
-  form.login-form.text-center.form-vertical(method='post')
+  form.login-form.text-center.form-vertical(method='post', action='/account/login')
     fieldset
 
       h1.h2.mb-3.font-weight-normal Login
+      if message
+        div.alert.alert-secondary= message
       div.form-group
         label.sr-only(for='username') Username
         input.form-control(name='username', id='username', placeholder='Username', required, autofocus)
@@ -19,3 +21,7 @@ block content
         button.btn.btn-md.btn-block.btn-secondary(type='submit') Login
 
       +showErrors(errors)
+
+      if isForgotPasswordEnabled
+        p.mt-3
+          a.text-muted(href='/account/forgotPassword') Forgot your password?

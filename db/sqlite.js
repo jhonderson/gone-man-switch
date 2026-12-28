@@ -21,6 +21,7 @@ async function runMigrations() {
   await moveLastCheckinColumnToUserLevel();
   await addSupportForMultipleDeliveryDestinations();
   await addSupportForCheckinReminders();
+  await addSupportForRecoveryEmails();
 }
 
 /**
@@ -147,6 +148,17 @@ async function addSupportForCheckinReminders() {
   }
 }
 
+/**
+ * Adds the email used to recover an account
+ * The column is not called "recovery_email" because v0.2.0 and older mistake it for the old column
+ * "email", so they would not start after a downgrade
+ */
+async function addSupportForRecoveryEmails() {
+  if (await doesTableExist('users') && !await doesTableContainColumn('users', 'recovery_email_address', 'TEXT')) {
+    await db.run('ALTER TABLE users ADD COLUMN recovery_email_address TEXT');
+  }
+}
+
 async function createTables() {
   await db.run(
     `PRAGMA foreign_keys = ON`);
@@ -160,7 +172,8 @@ async function createTables() {
               last_checkin_at TEXT,
               checkin_destinations TEXT,
               settings TEXT,
-              checkin_failed_at TEXT
+              checkin_failed_at TEXT,
+              recovery_email_address TEXT
           )`);
   await db.run(
     `CREATE TABLE IF NOT EXISTS messages (
@@ -206,6 +219,19 @@ async function createTables() {
                     ON DELETE CASCADE 
                     ON UPDATE NO ACTION
           )`);
+  await db.run(
+    `CREATE TABLE IF NOT EXISTS account_tokens (
+              token_hash TEXT PRIMARY KEY,
+              type TEXT,
+              user_id TEXT,
+              recipient TEXT,
+              created_at TEXT,
+              expires_at TEXT,
+              FOREIGN KEY (user_id) 
+                REFERENCES users (id) 
+                    ON DELETE CASCADE 
+                    ON UPDATE NO ACTION
+          )`);
 }
 
 function getDb() {
@@ -224,12 +250,9 @@ async function doesTableExist(tableName) {
 }
 
 async function doesTableContainColumn(tableName, columnName, columnType) {
-  const { results_count } = await db.get(`
-    SELECT count(*) AS results_count
-    FROM sqlite_master
-    WHERE type='table' and name = '${tableName}'
-      and sql like '%${columnName} ${columnType}%'`);
-  return results_count > 0;
+  // Exact match, i.e the column "recovery_email_address" should not be mistaken for "email"
+  const columns = await db.all(`PRAGMA table_info(${tableName})`);
+  return columns.some(({ name, type }) => name == columnName && type == columnType);
 }
 
 module.exports = {

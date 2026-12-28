@@ -41,6 +41,30 @@ block content
 
   hr
 
+  if user.isRecoveryEmailEnabled
+    form(method='post', action='/account/recoveryEmail')
+      h1.h3.mb-3.font-weight-normal(id='recoveryemail') Recovery Email
+      p If you forget your password, we'll send you a link to this email to choose a new one. Use one that only you can access.
+
+      div.form-group
+        label(for='recoveryEmail') Email
+        input.form-control(name='recoveryEmail', id='recoveryEmail', placeholder='you@gmail.com', type='email', value=user.recoveryEmail)
+
+      div.form-group
+        label(for='recoveryCurrentPassword') Current Password
+        input.form-control(name='recoveryCurrentPassword', id='recoveryCurrentPassword', type='password', required)
+
+      div.row
+        div.col-md-3
+          button.btn.btn-secondary.btn-block(type='submit') Update Recovery Email
+
+      if recoveryEmailResult
+        br
+        div.alert.alert-secondary= recoveryEmailResult
+      +showErrors(errorsUpdatingRecoveryEmail)
+
+    hr
+
   form(method='post', action='/account/checkinDestinations')
     h1.h3.mb-3.font-weight-normal(id='checkindestinations') Check-in Destinations
     p Where should we send you check-in notifications?

@@ -2,18 +2,23 @@ const asyncHandler = require("express-async-handler");
 const usersService = require('../services/users');
 const logger = require('../logger');
 const deliveryService = require('../services/delivery/delivery');
+const accountEmailsService = require('../services/account-emails');
 
 const systemSettings = require('../services/system').getSystemSettings();
 const { body, validationResult } = require('express-validator');
 
+const renderLogin = (res, options) => {
+  res.render('login', { title: 'Login', isForgotPasswordEnabled: accountEmailsService.areAccountEmailsEnabled(), ...options });
+}
+
 exports.startLogin = asyncHandler(async (req, res, next) => {
-  res.render('login', { title: 'Login' });
+  renderLogin(res);
 });
 
 exports.login = asyncHandler(async (req, res, next) => {
   const validationResults = validationResult(req);
   if (!validationResults.isEmpty()) {
-    res.render('login', { title: 'Login', username: req.body.username, errors: validationResults.errors.map(error => error.msg) });
+    renderLogin(res, { username: req.body.username, errors: validationResults.errors.map(error => error.msg) });
     return;
   }
   const user = await usersService.getUserByUsernameAndPassword(req.body.username, req.body.password);
@@ -24,7 +29,7 @@ exports.login = asyncHandler(async (req, res, next) => {
     req.session.role = user.role;
     res.redirect('/');
   } else {
-    res.render('login', { title: 'Login', username: req.body.username, errors: ['No user found with the provided credentials'] });
+    renderLogin(res, { username: req.body.username, errors: ['No user found with the provided credentials'] });
   }
 });
 
@@ -62,7 +67,6 @@ exports.updateAccount = asyncHandler(async (req, res, next) => {
     await usersService.updateUser({
       id: req.session.userId,
       username: req.body.username,
-      email: req.body.email,
       currentPassword: req.body.currentPassword,
       newPassword: req.body.newPassword,
       passwordConfirmation: req.body.passwordConfirmation,
@@ -77,6 +81,83 @@ exports.updateAccount = asyncHandler(async (req, res, next) => {
       user,
       errorsUpdatingAccount: [err.message]
     });
+  }
+});
+
+exports.requireAccountEmails = (req, res, next) => {
+  if (accountEmailsService.areAccountEmailsEnabled()) {
+    next();
+  } else {
+    res.status(404).render('error', { title: 'Not available', message: 'This requires SMTP to be configured at the system level' });
+  }
+}
+
+const invalidLink = { title: 'Invalid link', message: 'The link is not valid, it was already used or it expired. Please request a new one' };
+
+exports.updateRecoveryEmail = asyncHandler(async (req, res, next) => {
+  const recoveryEmail = (req.body.recoveryEmail || '').trim();
+  let recoveryEmailResult, errorsUpdatingRecoveryEmail;
+  try {
+    await accountEmailsService.requestRecoveryEmail(req.session.userId, req.body.recoveryCurrentPassword, recoveryEmail);
+    recoveryEmailResult = recoveryEmail ? `Open the link we sent to ${recoveryEmail} to start using it as your recovery email`
+      : 'Your account has no recovery email now';
+  } catch (err) {
+    errorsUpdatingRecoveryEmail = [err.message];
+  }
+  res.render('account', {
+    title: 'Account',
+    user: await getUserInformationForDisplay(req.session.userId),
+    recoveryEmailResult,
+    errorsUpdatingRecoveryEmail,
+  });
+});
+
+// The links only show a form, since some email clients open them to preview or scan them
+exports.startConfirmingRecoveryEmail = asyncHandler(async (req, res, next) => {
+  res.render('account_confirm_email', { title: 'Confirm Email', text: 'Do you want to use this email to recover your account?' });
+});
+
+exports.confirmRecoveryEmail = asyncHandler(async (req, res, next) => {
+  if (await accountEmailsService.confirmRecoveryEmail(req.params.token)) {
+    res.redirect('/account');
+  } else {
+    res.render('error', invalidLink);
+  }
+});
+
+exports.startForgotPassword = asyncHandler(async (req, res, next) => {
+  res.render('account_forgot_password', { title: 'Forgot Password' });
+});
+
+exports.forgotPassword = asyncHandler(async (req, res, next) => {
+  // It doesn't wait, since a slower response would reveal that the user exists
+  accountEmailsService.requestPasswordReset(req.body.username || '')
+    .catch(err => logger.error(`Error sending the link to reset a password: ${err.message}`));
+  res.render('account_forgot_password', { title: 'Forgot Password', isRequested: true });
+});
+
+exports.startResetPassword = asyncHandler(async (req, res, next) => {
+  if (await accountEmailsService.isPasswordResetTokenValid(req.params.token)) {
+    res.render('account_reset_password', { title: 'New Password' });
+  } else {
+    res.render('error', invalidLink);
+  }
+});
+
+exports.resetPassword = asyncHandler(async (req, res, next) => {
+  const validationResults = validationResult(req);
+  if (!validationResults.isEmpty()) {
+    res.render('account_reset_password', { title: 'New Password', errors: validationResults.errors.map(error => error.msg) });
+    return;
+  }
+  try {
+    if (await accountEmailsService.resetPassword(req.params.token, req.body.newPassword, req.body.passwordConfirmation)) {
+      renderLogin(res, { message: 'Your password was changed, you can log in now' });
+    } else {
+      res.render('error', invalidLink);
+    }
+  } catch (err) {
+    res.render('account_reset_password', { title: 'New Password', errors: [err.message] });
   }
 });
 
@@ -193,6 +274,7 @@ const getUserInformationForDisplay = async (id) => {
       ...user,
       ...flattenedDestinationFields,
       ...flattenedSettingsFields,
+      isRecoveryEmailEnabled: accountEmailsService.areAccountEmailsEnabled(),
     };
   }
   return undefined;
@@ -327,4 +409,8 @@ exports.sendTestWebhookInputValidations = [
 
 exports.sendTestTelegramMessageInputValidations = [
   body('testTelegramChatIds', "Chat ids are needed to send test Telegram message").notEmpty(),
+];
+
+exports.resetPasswordInputValidations = [
+  body('newPassword', "New Password field is mandatory").notEmpty(),
 ];
