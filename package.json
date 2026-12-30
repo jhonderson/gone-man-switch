@@ -30,7 +30,7 @@
     "dotenv": "^18.0.10"
   },
   "overrides": {
-    "tar": "^8.2.1",
+    "tar": "^8.2.3",
     "node-gyp": "^13.2.0"
   },
   "engines": {
