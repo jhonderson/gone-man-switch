@@ -109,7 +109,7 @@ test('messages are deleted only after confirming', async () => {
   const id = await create();
   await client.get(`/messages/${id}/delete`);
   assert.ok(await messagesService.getMessage(id));
-  assert.equal((await client.get(`/messages/${id}/delete?confirm=true`)).location, '/');
+  assert.equal((await client.post(`/messages/${id}/delete`)).location, '/');
   assert.match((await client.get('/')).text, /You have no messages/);
 });
 

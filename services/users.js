@@ -123,6 +123,16 @@ const updateUserCheckinDestinations = async (id, checkinDestinations) => {
 const updateUserSettings = async (id, settings) => {
   const { currentSettingsStr } = await getDb().get('SELECT settings AS currentSettingsStr FROM users WHERE id = ?', id);
   const currentSettings = JSON.parse(currentSettingsStr);
+  if (settings.smtp && currentSettings.smtp?.host && settings.smtp.host != currentSettings.smtp.host) {
+    // Don't send the saved secrets to another server
+    const { username, authMechanism, password, oauth } = settings.smtp;
+    const mechanism = (authMechanism || '').toLowerCase();
+    const isMissingSecret = mechanism == 'oauth2' ? !oauth?.clientSecret || !oauth?.refreshToken : !password;
+    if (username && mechanism != 'none' && isMissingSecret) {
+      throw new Error('Enter the SMTP password (or the OAuth2 secrets) again when changing the SMTP host');
+    }
+    delete currentSettings.smtp;
+  }
   // Secrets are kept when they are not entered again, unless the user removed the
   // settings they belong to
   if (settings.smtp && currentSettings.smtp?.password) {

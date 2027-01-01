@@ -17,8 +17,7 @@ block content
 
   hr
 
-  form(action='/users/' + user.id + '/delete?confirm=true')
-    input(type='hidden', name='confirm', value='true')
+  form(method='post', action='/users/' + user.id + '/delete')
     div.row
       div.col-md-3
         button.btn.btn-md.btn-block.btn-secondary(type='submit') Delete

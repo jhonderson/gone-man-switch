@@ -24,7 +24,8 @@ router.post('/decrypt', messagesController.messageDecryptionInputValidations, me
 router.get('/:messageId', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.viewMessage);
 router.get('/:messageId/attachment/download', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.downloadAttachment);
 
-router.get('/:messageId/delete', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.deleteMessage);
+router.get('/:messageId/delete', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.confirmMessageDeletion);
+router.post('/:messageId/delete', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.deleteMessage);
 
 router.get('/:messageId/edit', [authMiddleware.requireLoggedIn, requireMessageOwner], messagesController.editMessage);
 router.post('/:messageId/edit', [authMiddleware.requireLoggedIn, requireMessageOwner, upload.single('emailAttachment'),

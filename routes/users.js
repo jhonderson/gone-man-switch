@@ -13,6 +13,7 @@ router.post('/new', [authMiddleware.requireAdminRole,
 router.get('/:userId/edit', [authMiddleware.requireAdminRole], usersController.editUser);
 router.post('/:userId/edit', [authMiddleware.requireAdminRole,
   ...usersController.updateUserInputValidations], usersController.updateUser);
-router.get('/:userId/delete', [authMiddleware.requireAdminRole], usersController.deleteUser);
+router.get('/:userId/delete', [authMiddleware.requireAdminRole], usersController.confirmUserDeletion);
+router.post('/:userId/delete', [authMiddleware.requireAdminRole], usersController.deleteUser);
 
 module.exports = router;

@@ -86,8 +86,7 @@ block content
 
   hr
 
-  form(action='/messages/' + message.id + '/delete?confirm=true')
-    input(type='hidden', name='confirm', value='true')
+  form(method='post', action='/messages/' + message.id + '/delete')
     div.row
       div.col-md-3
         button.btn.btn-md.btn-block.btn-secondary(type='submit') Delete

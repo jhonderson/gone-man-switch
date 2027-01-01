@@ -40,7 +40,7 @@ test('admins can manage users', async (t) => {
     const { id } = await findUser('bob2');
     assert.match((await client.get(`/users/${id}/delete`)).text, /bob2/);
     assert.ok(await findUser('bob2'), 'it needs to be confirmed');
-    assert.equal((await client.get(`/users/${id}/delete?confirm=true`)).location, '/users');
+    assert.equal((await client.post(`/users/${id}/delete`)).location, '/users');
     assert.ok(!await findUser('bob2'));
     assert.match((await client.get('/users/nope/delete')).text, /There is no user/);
   });
@@ -53,6 +53,6 @@ test('admins can manage users', async (t) => {
   });
 
   await t.test('delete themselves', async () => {
-    assert.equal((await client.get(`/users/${adminId}/delete?confirm=true`)).location, '/account/logout');
+    assert.equal((await client.post(`/users/${adminId}/delete`)).location, '/account/logout');
   });
 });
