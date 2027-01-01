@@ -107,12 +107,12 @@ const startApp = async (t) => {
 
   return () => {
     const cookies = {};
-    const request = async (method, path, body) => {
+    const request = async (method, path, body, headers) => {
       const res = await realFetch(baseUrl + path, {
         method,
         body,
         redirect: 'manual',
-        headers: { cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; ') }
+        headers: { ...headers, cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; ') }
       });
       for (const cookie of res.headers.getSetCookie()) {
         const [name, value] = cookie.split(';')[0].split(/=(.*)/);
@@ -121,9 +121,10 @@ const startApp = async (t) => {
       return { status: res.status, location: res.headers.get('location'), headers: res.headers, text: await res.text() };
     }
     const client = {
+      baseUrl,
       cookies,
       get: (path) => request('GET', path),
-      post: (path, fields = {}) => request('POST', path, new URLSearchParams(fields)),
+      post: (path, fields = {}, headers) => request('POST', path, new URLSearchParams(fields), headers),
       // Used by the forms that can have an attachment
       postMultipart: (path, fields, file) => {
         const form = new FormData();

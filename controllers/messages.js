@@ -78,18 +78,18 @@ exports.downloadAttachment = asyncHandler(async (req, res, next) => {
   }
 });
 
-exports.deleteMessage = asyncHandler(async (req, res, next) => {
-  if (req.query.confirm == 'true') {
-    await messagesService.deleteMessage(req.params.messageId);
-    res.redirect('/');
+exports.confirmMessageDeletion = asyncHandler(async (req, res, next) => {
+  const message = await getMessageInformationForDisplay(req.params.messageId);
+  if (message) {
+    res.render('messages_delete', { message });
   } else {
-    const message = await getMessageInformationForDisplay(req.params.messageId);
-    if (message) {
-      res.render('messages_delete', { message });
-    } else {
-      res.render('error', { title: 'Message not found', message: `There is no message with id "${req.params.messageId}"` });
-    }
+    res.render('error', { title: 'Message not found', message: `There is no message with id "${req.params.messageId}"` });
   }
+});
+
+exports.deleteMessage = asyncHandler(async (req, res, next) => {
+  await messagesService.deleteMessage(req.params.messageId);
+  res.redirect('/');
 });
 
 exports.editMessage = asyncHandler(async (req, res, next) => {

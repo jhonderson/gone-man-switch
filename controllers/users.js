@@ -68,22 +68,22 @@ exports.updateUser = asyncHandler(async (req, res, next) => {
   }
 });
 
-exports.deleteUser = asyncHandler(async (req, res, next) => {
-  if (req.query.confirm == 'true') {
-    await usersService.deleteUser(req.params.userId);
-    if (req.session.userId == req.params.userId) {
-      // User deleted itself, closing session
-      res.redirect('/account/logout');
-    } else {
-      res.redirect('/users');
-    }
+exports.confirmUserDeletion = asyncHandler(async (req, res, next) => {
+  const user = await usersService.getUser(req.params.userId);
+  if (user) {
+    res.render('users_delete', { title: 'Users', user });
   } else {
-    const user = await usersService.getUser(req.params.userId);
-    if (user) {
-      res.render('users_delete', { title: 'Users', user });
-    } else {
-      res.render('error', { title: 'Users', message: `There is no user with id "${req.params.userId}"` });
-    }
+    res.render('error', { title: 'Users', message: `There is no user with id "${req.params.userId}"` });
+  }
+});
+
+exports.deleteUser = asyncHandler(async (req, res, next) => {
+  await usersService.deleteUser(req.params.userId);
+  if (req.session.userId == req.params.userId) {
+    // User deleted itself, closing session
+    res.redirect('/account/logout');
+  } else {
+    res.redirect('/users');
   }
 });
 

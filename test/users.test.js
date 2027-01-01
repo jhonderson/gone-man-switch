@@ -59,11 +59,11 @@ test('updates the check-in destinations', async () => {
 test('keeps the stored secrets when they are not entered again', async () => {
   await usersService.updateUserSettings(id, structuredClone(settings));
   await usersService.updateUserSettings(id, {
-    smtp: { ...settings.smtp, host: 'new.example.com', password: '' },
+    smtp: { ...settings.smtp, from: 'new@example.com', password: '' },
     sms: { twilio: { ...settings.sms.twilio, from: '+200', authToken: '' } },
   });
   const { settings: updated } = await usersService.getUser(id);
-  assert.deepEqual(updated.smtp, { ...settings.smtp, host: 'new.example.com' });
+  assert.deepEqual(updated.smtp, { ...settings.smtp, from: 'new@example.com' });
   assert.deepEqual(updated.sms.twilio, { ...settings.sms.twilio, from: '+200' });
   assert.deepEqual(updated.telegram, settings.telegram);
 });

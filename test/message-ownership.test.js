@@ -46,12 +46,13 @@ const storedContent = async () => (await messagesService.getMessage(messageId))?
 
 for (const user of ['other', 'admin']) {
   test(`${user} can't access the message of another user`, async () => {
-    for (const path of [...paths, '/delete?confirm=true']) {
+    for (const path of paths) {
       const res = await request(user, `/messages/${messageId}${path}`);
       assert.equal(res.status, 404, path);
       assert.ok(!(await res.text()).includes('top secret'));
     }
     assert.equal((await request(user, `/messages/${messageId}/edit`, { method: 'POST', body: editForm() })).status, 404);
+    assert.equal((await request(user, `/messages/${messageId}/delete`, { method: 'POST' })).status, 404);
     assert.equal(await storedContent(), 'top secret');
   });
 }
@@ -63,7 +64,7 @@ test('the owner has full access', async () => {
   assert.equal((await request('owner', '/messages/new')).status, 200);
   assert.equal((await request('owner', `/messages/${messageId}/edit`, { method: 'POST', body: editForm() })).status, 302);
   assert.equal(await storedContent(), 'edited');
-  assert.equal((await request('owner', `/messages/${messageId}/delete?confirm=true`)).status, 302);
+  assert.equal((await request('owner', `/messages/${messageId}/delete`, { method: 'POST' })).status, 302);
   assert.equal(await storedContent(), undefined);
   assert.equal((await request('owner', `/messages/${messageId}`)).status, 404);
 });
