@@ -1,13 +1,16 @@
 const usersService = require('../services/users');
+const systemSettings = require('../services/system').getSystemSettings();
 
 /**
  * The session is stored in a cookie, so it needs to be compared with the database in
- * case the user was deleted or its role changed after logging in
+ * case the user was deleted, or its role or password changed after logging in. The browser deletes
+ * the cookie when it expires, but a copy of it could still be used
  */
 const refreshSession = async (req, res, next) => {
   if (req.session.loggedin) {
     const user = await usersService.getUser(req.session.userId);
-    if (!user) {
+    const isExpired = !(Date.now() - req.session.loggedInAt < systemSettings.cookieSession.maxAgeDays * 24 * 60 * 60 * 1000);
+    if (!user || isExpired || req.session.passwordFingerprint != await usersService.getPasswordFingerprint(user.id)) {
       req.session = {};
     } else if (user.role != req.session.role || user.username != req.session.username) {
       req.session.role = user.role;

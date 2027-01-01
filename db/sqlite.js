@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const sqlite3 = require("sqlite3");
 const sqlite = require("sqlite");
 
@@ -202,6 +203,19 @@ async function createTables() {
                     ON DELETE CASCADE 
                     ON UPDATE NO ACTION
           )`);
+  await db.run(
+    `CREATE TABLE IF NOT EXISTS secrets (
+              name TEXT PRIMARY KEY,
+              value TEXT
+          )`);
+}
+
+/**
+ * Returns a random secret, which is created the first time and then kept in the database
+ */
+async function getOrCreateSecret(name) {
+  await db.run('INSERT OR IGNORE INTO secrets (name, value) VALUES (?, ?)', name, crypto.randomBytes(32).toString('hex'));
+  return (await db.get('SELECT value FROM secrets WHERE name = ?', name)).value;
 }
 
 function getDb() {
@@ -230,5 +244,6 @@ async function doesTableContainColumn(tableName, columnName, columnType) {
 
 module.exports = {
   initializeDatabase,
+  getOrCreateSecret,
   getDb
 }

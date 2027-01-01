@@ -22,6 +22,8 @@ exports.login = asyncHandler(async (req, res, next) => {
     req.session.userId = user.id;
     req.session.username = user.username;
     req.session.role = user.role;
+    req.session.loggedInAt = Date.now();
+    req.session.passwordFingerprint = await usersService.getPasswordFingerprint(user.id);
     res.redirect('/');
   } else {
     res.render('login', { title: 'Login', username: req.body.username, errors: ['No user found with the provided credentials'] });
@@ -70,6 +72,8 @@ exports.updateAccount = asyncHandler(async (req, res, next) => {
       role: user.role
     });
     req.session.username = req.body.username;
+    // Changing the password closes the other sessions
+    req.session.passwordFingerprint = await usersService.getPasswordFingerprint(user.id);
     res.redirect('/account');
   } catch (err) {
     res.render('account', {

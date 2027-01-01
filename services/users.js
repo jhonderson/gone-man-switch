@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { getDb } = require('../db/sqlite');
 const bcrypt = require('bcrypt');
 
@@ -31,6 +32,15 @@ const getUser = async (id) => {
     SELECT id, username, role, created_at AS createdAte, last_checkin_at AS lastCheckinAt,
     checkin_destinations AS checkinDestinations, settings
     FROM users WHERE id = ?`, id));
+}
+
+/**
+ * Returns a value that changes with the password of the user, to close its other sessions. It's a
+ * hash because the content of the session cookie is not encrypted
+ */
+const getPasswordFingerprint = async (id) => {
+  const user = await getDb().get('SELECT password_hash AS passwordHash FROM users WHERE id = ?', id);
+  return user && crypto.createHash('sha256').update(user.passwordHash).digest('hex');
 }
 
 /**
@@ -167,6 +177,7 @@ const parseUser = (user) => {
 module.exports = {
   createUser,
   getUser,
+  getPasswordFingerprint,
   updateUser,
   updateUserLastCheckin,
   deleteUser,

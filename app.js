@@ -1,11 +1,10 @@
 const createError = require('http-errors');
-const cookieSession = require('cookie-session')
 const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
-const systemSettings = require('./services/system').getSystemSettings();
 
+const { session } = require('./middlewares/session');
 const authMiddleware = require('./middlewares/auth');
 const checkinMiddleware = require('./middlewares/checkin');
 const indexRouter = require('./routes/index');
@@ -18,12 +17,7 @@ const historyRouter = require('./routes/history');
 
 const app = express();
 
-app.use(cookieSession({
-  name: 'gonemanswitch-session',
-  keys: [systemSettings.cookieSession.secret],
-  httpOnly: true,
-  maxAge: systemSettings.cookieSession.maxAgeDays * 24 * 60 * 60 * 1000
-}));
+app.use(session);
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));

@@ -45,7 +45,6 @@ services:
       - '3000:3000'
     # environment:
     #  - 'SERVER_URL=https://yourcustomdomain'
-    #  - 'COOKIE_SESSION_SECRET=any-secret-random-string-will-do'
     #  - 'MESSAGE_ENCRYPTION_PASSWORD=any-secret-string-will-do'
     # This example uses Microsoft SMTP server configs, you can use any SMTP service
     #  - 'SMTP_HOST=smtp-mail.outlook.com'
@@ -77,13 +76,13 @@ However, for the system to be fully functional we recommend completing the follo
   If your SMTP server doesn't require authentication, leave `SMTP_USERNAME` empty or set `SMTP_AUTH_MECHANISM=None`
 - Configure the following environment variables:
   - `SERVER_URL`: This the url used by the system to generate external links, such as the link sent for you to check-in, or the link sent to recipients to decrypt a message. Relevant when you exposing this application to the public. It defaults to `http://localhost:3000`
-  - `COOKIE_SESSION_SECRET`: Secret used by the [cookie-session](https://www.npmjs.com/package/cookie-session) library to sign the cookie session and prevent tampering. Any secret random string will sufice
+  - `COOKIE_SESSION_SECRET`: Secret used by the [cookie-session](https://www.npmjs.com/package/cookie-session) library to sign the cookie session and prevent tampering. By default a random one is generated the first time the system starts, and it's stored in the database
   - `MESSAGE_ENCRYPTION_PASSWORD`: Encryption password used to encrypt the content of messages for which encryption was configured as **Encrypt using system encryption password**. Any secret string will sufice
 
 Additional environment variables you can configure:
 - `TZ`: [Time zone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) used to interpret the cron expressions below, for instance `America/Bogota`. Default value is UTC. In docker-compose write it without spaces or quotes around the value (`- TZ=America/Bogota`), otherwise it is ignored and UTC is used
 - `DEFAULT_ADMIN_USER_PASSWORD`: Password of the default user/account created by the system the first time it starts. Default value is `password`
-- `COOKIE_SESSION_MAX_AGE_DAYS`: Maximum number of days the session will last. Default value is 2 days
+- `COOKIE_SESSION_MAX_AGE_DAYS`: Number of days after which you need to log in again. Default value is 2 days
 - `WEBHOOK_ALLOWED_HOSTS`: Comma-separated list of host names that webhooks can call, i.e `example.com, 192.168.1.10`. By default any host is allowed, so consider configuring it if you share your instance with people who shouldn't be able to reach your local network
 - `SQLITE_DB_PATH`: SQLite database path
 - `CHECKIN_NOTIFICATIONS_JOB_CRON`: [Cron schedule expression](https://croner.56k.guru/usage/pattern/) for the job that sends check-in notifications. It runs daily at 5:00 pm UTC by default (`0 17 * * *`)

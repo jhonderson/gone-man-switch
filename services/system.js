@@ -49,7 +49,9 @@ const getSystemSettings = () => {
         .map(host => host.trim().toLowerCase()).filter(Boolean),
     },
     cookieSession: {
-      secret: process.env.COOKIE_SESSION_SECRET || 'default-gonemanswitch-session-cookie-secret',
+      // A random one is used when it's not configured, or when it's the public value of the examples
+      secret: [undefined, '', 'any-secret-random-string-will-do', 'default-gonemanswitch-session-cookie-secret']
+        .includes(process.env.COOKIE_SESSION_SECRET) ? undefined : process.env.COOKIE_SESSION_SECRET,
       maxAgeDays: process.env.COOKIE_SESSION_MAX_AGE_DAYS ? Number(process.env.COOKIE_SESSION_MAX_AGE_DAYS) : 2,
     },
     defaultUser: {
